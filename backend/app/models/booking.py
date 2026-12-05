@@ -1,0 +1,26 @@
+from datetime import date
+from decimal import Decimal
+from typing import Literal
+
+from sqlmodel import Field, SQLModel
+
+BookingStatus = Literal["pending", "approved", "on_trip", "completed", "cancelled"]
+
+
+class Booking(SQLModel, table=True):
+    __tablename__ = "bookings"
+
+    id: int | None = Field(default=None, primary_key=True)
+    booking_code: str = Field(index=True, unique=True, max_length=9)
+    user_id: int = Field(foreign_key="users.id", index=True)
+    vehicle_id: int = Field(foreign_key="vehicles.id", index=True)
+    pickup_date: date
+    return_date: date
+    destination: str = Field(min_length=1, max_length=255)
+    with_driver: bool = Field(default=False)
+    corporate_contract_id: int | None = Field(default=None, index=True)
+    driver_id: int | None = Field(default=None)
+    status: str = Field(default="pending", index=True, max_length=32)
+    daily_rate: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    total_price: Decimal = Field(ge=0, max_digits=14, decimal_places=2)
+    security_deposit: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
