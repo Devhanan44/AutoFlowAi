@@ -1,7 +1,5 @@
 import { computed, ref } from 'vue'
 
-import { useAuthStore } from '@/stores/authStore'
-
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1')
   .replace(/\/+$/, '')
 
@@ -40,8 +38,6 @@ export function useApiFetch() {
     }
 
     const headers = new Headers(suppliedHeaders)
-    const token = useAuthStore().token
-    if (token) headers.set('Authorization', `Bearer ${token}`)
 
     let requestBody
     if (body !== undefined && body !== null) {
