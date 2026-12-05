@@ -24,6 +24,8 @@ class BookingCreate(BaseModel):
 class BookingStatusUpdate(BaseModel):
     status: BookingStatus
     driver_id: int | None = Field(default=None, gt=0)
+    start_odometer_km: int | None = Field(default=None, ge=0)
+    end_odometer_km: int | None = Field(default=None, ge=0)
 
 
 __all__ = ["BookingCreate", "BookingStatusUpdate"]

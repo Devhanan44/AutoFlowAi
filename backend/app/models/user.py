@@ -11,3 +11,4 @@ class User(SQLModel, table=True):
     hashed_password: str
     role: str = Field(default="customer", max_length=32, index=True)
     is_blacklisted: bool = Field(default=False)
+    cnic_number: str | None = Field(default=None, index=True, max_length=15)

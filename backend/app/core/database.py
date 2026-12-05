@@ -1,9 +1,10 @@
 from collections.abc import Generator
 
+from sqlalchemy import inspect, text
 from sqlmodel import Session, SQLModel, create_engine
 
 from app.core.config import settings
-from app.models import Booking, User, Vehicle
+from app.models import Booking, CorporateContract, KYCDocument, User, Vehicle
 
 engine = create_engine(settings.sqlalchemy_database_url, pool_pre_ping=True)
 
@@ -16,5 +17,42 @@ def get_session() -> Generator[Session, None, None]:
 def create_db_and_tables() -> None:
     SQLModel.metadata.create_all(
         engine,
-        tables=[User.__table__, Vehicle.__table__, Booking.__table__],
+        tables=[
+            User.__table__,
+            Vehicle.__table__,
+            Booking.__table__,
+            KYCDocument.__table__,
+            CorporateContract.__table__,
+        ],
     )
+    existing_columns = {
+        table_name: {column["name"] for column in inspect(engine).get_columns(table_name)}
+        for table_name in ("users", "bookings")
+    }
+    new_columns = {
+        "users": {"cnic_number": "VARCHAR(15)"},
+        "bookings": {
+            "contract_pdf_url": "VARCHAR(512)",
+            "start_odometer_km": "INTEGER",
+            "end_odometer_km": "INTEGER",
+        },
+    }
+    with engine.begin() as connection:
+        for table_name, columns in new_columns.items():
+            for column_name, column_type in columns.items():
+                if column_name in existing_columns[table_name]:
+                    continue
+                if engine.dialect.name == "postgresql":
+                    connection.execute(
+                        text(
+                            f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS "
+                            f"{column_name} {column_type}"
+                        )
+                    )
+                else:
+                    connection.execute(
+                        text(
+                            f"ALTER TABLE {table_name} ADD COLUMN "
+                            f"{column_name} {column_type}"
+                        )
+                    )

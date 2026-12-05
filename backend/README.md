@@ -17,6 +17,10 @@ uvicorn app.main:app --reload
 
 The API is available at `http://127.0.0.1:8000`. Check `http://127.0.0.1:8000/health` for the service health response and `http://127.0.0.1:8000/docs` for the interactive API documentation.
 
-The database URL and JWT settings are loaded from `backend/.env`. On startup, the backend creates any missing core tables (`users`, `vehicles`, and `bookings`) in the configured PostgreSQL database; it does not migrate existing tables.
+The database URL, JWT settings, and optional `GEMINI_API_KEY` are loaded from `backend/.env`. On startup, the backend creates missing core tables and adds the nullable KYC, contract URL, and odometer columns required by this increment to existing `users` and `bookings` tables. Other schema changes require a database migration.
 
-Core API routes are under `/api/v1`: `/auth`, `/vehicles`, and `/bookings`. Public registration only creates customer accounts; admin and staff accounts must be provisioned separately.
+Core API routes are under `/api/v1`: `/auth`, `/vehicles`, `/bookings`, `/ai`, `/kyc`, and `/corporate`. Public registration only creates customer accounts; admin, staff, and corporate-client accounts must be provisioned separately.
+
+KYC document images are stored under the private `backend/private/` directory and are not served by `/uploads`. Rental agreements are saved at `backend/uploads/pdfs/contract_{booking_code}.pdf`; the matching `/uploads/pdfs/...` route is authenticated and limited to the booking owner or an admin. Install Tesseract OCR locally and add its executable to `PATH` to enable KYC extraction; identity images are not sent to Gemini. If no Gemini API key is configured, trip planning uses its local rule-based estimator. Gemini receives only recognized city names and trip duration, not the raw query, customer budget, vehicle inventory, or identity documents.
+
+Corporate billing assigns bookings to the month of their pickup date. Mileage overages use start/end odometer readings captured when corporate bookings enter `on_trip` and `completed` status.
