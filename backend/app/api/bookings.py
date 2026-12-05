@@ -8,6 +8,7 @@ from sqlmodel import select
 
 from app.api.deps import AdminOrStaff, CurrentUser, SessionDep
 from app.models.booking import Booking
+from app.models.corporate import CorporateContract
 from app.models.fleet import Vehicle
 from app.schemas.booking import BookingCreate, BookingStatusUpdate
 
@@ -46,6 +47,18 @@ def create_booking(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Blacklisted users cannot create bookings",
         )
+    if payload.corporate_contract_id is not None:
+        contract = session.get(CorporateContract, payload.corporate_contract_id)
+        if (
+            current_user.role != "corporate_client"
+            or contract is None
+            or not contract.is_active
+            or contract.contact_user_id != current_user.id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="An active corporate contract belonging to this user is required",
+            )
 
     vehicle = session.exec(
         select(Vehicle)
@@ -179,6 +192,46 @@ def update_booking_status(
     booking.status = payload.status
     if "driver_id" in payload.model_fields_set:
         booking.driver_id = payload.driver_id
+    if payload.start_odometer_km is not None:
+        booking.start_odometer_km = payload.start_odometer_km
+    if payload.end_odometer_km is not None:
+        booking.end_odometer_km = payload.end_odometer_km
+    if (
+        booking.start_odometer_km is not None
+        and booking.end_odometer_km is not None
+        and booking.end_odometer_km < booking.start_odometer_km
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="End odometer reading cannot be less than the start reading",
+        )
+    if (
+        booking.corporate_contract_id is not None
+        and payload.status == "on_trip"
+        and booking.start_odometer_km is None
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="A start odometer reading is required for corporate trips",
+        )
+    if (
+        booking.corporate_contract_id is not None
+        and payload.status == "completed"
+        and (booking.start_odometer_km is None or booking.end_odometer_km is None)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Start and end odometer readings are required to complete a corporate trip",
+        )
+    if payload.status == "on_trip" and booking.start_odometer_km is not None:
+        if booking.start_odometer_km < vehicle.current_mileage:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Start odometer cannot be less than the vehicle's current mileage",
+            )
+        vehicle.current_mileage = booking.start_odometer_km
+    if payload.status == "completed" and booking.end_odometer_km is not None:
+        vehicle.current_mileage = booking.end_odometer_km
     if payload.status == "on_trip":
         vehicle.status = "on_trip"
     elif payload.status in {"completed", "cancelled"}:
