@@ -45,8 +45,11 @@ export function useApiFetch() {
 
     let requestBody
     if (body !== undefined && body !== null) {
-      if (body instanceof FormData || body instanceof Blob) {
+      if (body instanceof FormData || body instanceof Blob || body instanceof URLSearchParams) {
         requestBody = body
+        if (body instanceof URLSearchParams && !headers.has('Content-Type')) {
+          headers.set('Content-Type', 'application/x-www-form-urlencoded;charset=UTF-8')
+        }
       } else {
         headers.set('Content-Type', 'application/json')
         requestBody = JSON.stringify(body)

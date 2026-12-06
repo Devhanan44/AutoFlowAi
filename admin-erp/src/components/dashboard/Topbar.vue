@@ -1,10 +1,19 @@
 <script setup>
+import { useRouter } from 'vue-router'
 import { useDashboardStore } from '@/stores/dashboardStore'
+import { useAuthStore } from '@/stores/authStore'
 
 defineEmits(['toggle-menu'])
 
 const dashboard = useDashboardStore()
+const auth = useAuthStore()
+const router = useRouter()
 const copy = dashboard.content.shell
+
+async function signOut() {
+  auth.logout()
+  await router.replace({ name: 'sign-in' })
+}
 </script>
 
 <template>
@@ -39,10 +48,16 @@ const copy = dashboard.content.shell
         {{ dashboard.profile.initials || copy.profileInitials }}
       </div>
       <div class="hidden sm:block">
-        <p class="text-sm font-semibold text-af-text-primary">{{ dashboard.profile.name || copy.profileName }}</p>
-        <p class="text-xs text-af-text-muted">{{ dashboard.profile.role || copy.profileRole }}</p>
+        <p class="text-sm font-semibold text-af-text-primary">{{ auth.user?.full_name || dashboard.profile.name || copy.profileName }}</p>
+        <p class="text-xs capitalize text-af-text-muted">{{ auth.user?.role || dashboard.profile.role || copy.profileRole }}</p>
       </div>
-      <span class="hidden text-af-text-muted sm:inline" aria-hidden="true">⌄</span>
+      <button
+        type="button"
+        class="rounded-lg border border-af-border-subtle px-3 py-2 text-sm font-medium text-af-text-secondary transition hover:bg-af-bg-subtle hover:text-af-text-primary"
+        @click="signOut"
+      >
+        Sign out
+      </button>
     </div>
   </header>
 </template>
