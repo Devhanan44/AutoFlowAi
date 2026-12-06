@@ -5,55 +5,117 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import { useDashboardStore } from '@/stores/dashboardStore'
 
 const dashboard = useDashboardStore()
-const activeTab = ref('All')
-const tabs = ['All', 'On Trip', 'Approved', 'Pending']
+const copy = computed(() => dashboard.content.bookings)
+const activeTab = ref(copy.value.tabs[0])
+const searchQuery = ref('')
+const bookings = computed(() => dashboard.recentBookings)
+const columns = computed(() => copy.value.columns.map((column) => {
+  if (column.key === 'customer') {
+    return {
+      ...column,
+      value: (row) => row.customer_name ?? row.customer?.name ?? copy.value.unknown,
+    }
+  }
+  if (column.key === 'kycStatus') {
+    return { ...column, value: (row) => row.kyc_status ?? row.kycStatus ?? copy.value.unknown }
+  }
+  if (column.key === 'mtagChallan') {
+    return { ...column, value: (row) => mtagAndChallan(row) }
+  }
+  if (column.key === 'totalAmount') {
+    return { ...column, value: (row) => amount(row.total_amount ?? row.total_price ?? row.totalAmount) }
+  }
+  if (column.key === 'tripStatus') {
+    return { ...column, value: (row) => row.status ?? row.trip_status ?? copy.value.unknown }
+  }
+  return column
+}))
 const filteredBookings = computed(() => {
-  if (activeTab.value === 'All') return dashboard.bookings
-  return dashboard.bookings.filter(
-    (booking) => String(booking.status).toLowerCase().replaceAll(' ', '_') === activeTab.value.toLowerCase().replaceAll(' ', '_'),
-  )
+  const selectedTab = activeTab.value.toLowerCase().replaceAll(' ', '_')
+  const query = searchQuery.value.trim().toLocaleLowerCase()
+  return bookings.value.filter((booking) => {
+    const status = String(booking.status ?? booking.trip_status ?? '').toLowerCase().replaceAll(' ', '_')
+    const matchesTab = selectedTab === 'all' || status === selectedTab
+    const searchable = [
+      booking.booking_code,
+      booking.customer_name,
+      booking.customer?.name,
+      booking.kyc_status,
+      booking.status,
+      booking.trip_status,
+    ].join(' ').toLocaleLowerCase()
+    return matchesTab && (!query || searchable.includes(query))
+  })
 })
-const columns = [
-  { key: 'booking_code', label: 'Booking ID', sortable: true },
-  { key: 'customer', label: 'Customer', sortable: true },
-  { key: 'kycStatus', label: 'KYC Status' },
-  { key: 'mtagChallan', label: 'M-Tag / Challan' },
-  { key: 'totalAmount', label: 'Total Amount', sortable: true },
-  { key: 'tripStatus', label: 'Trip Status' },
-]
+
+function amount(value) {
+  if (value === undefined || value === null || value === '') return copy.value.unknown
+  const numeric = Number(value)
+  return Number.isFinite(numeric)
+    ? `${copy.value.currencyPrefix} ${numeric.toLocaleString()}`
+    : String(value)
+}
+
+function mtagAndChallan(booking) {
+  const mtag = booking.mtag_amount ?? booking.mtag ?? booking.mtagAmount
+  const challan = booking.challan_amount ?? booking.challan ?? booking.challanAmount
+  if (mtag === undefined && challan === undefined) {
+    return booking.mtag_challan ?? booking.mtagChallan ?? copy.value.unknown
+  }
+  return `${amount(mtag)} / ${amount(challan)}`
+}
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-[4px] border border-af-border-subtle bg-af-bg-surface">
-    <header class="flex min-h-12 items-center justify-between border-b border-af-border-subtle px-4">
+  <section class="overflow-hidden rounded-xl border border-af-border-subtle bg-af-bg-surface shadow-sm">
+    <header class="flex flex-col gap-3 border-b border-af-border-subtle px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
       <div>
-        <h2 class="text-[11px] font-semibold">Active Booking Activity & Verification</h2>
-        <p class="mt-0.5 text-[8px] text-af-text-muted">Live booking, settlement, and operational details</p>
+        <h2 class="text-sm font-semibold text-af-text-primary">{{ copy.title }}</h2>
+        <p class="mt-1 text-xs text-af-text-muted">{{ copy.subtitle }}</p>
       </div>
-      <div class="flex items-center gap-2">
-        <button v-for="tab in tabs" :key="tab" type="button" class="rounded px-2 py-1 text-[8px]" :class="activeTab === tab ? 'bg-af-accent-primary/10 text-af-accent-primary' : 'text-af-text-muted'" @click="activeTab = tab">
-          {{ tab }}
-        </button>
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <input
+          v-model="searchQuery"
+          type="search"
+          class="min-h-9 rounded-lg border border-af-border-subtle bg-af-bg-subtle px-3 text-xs text-af-text-primary outline-none placeholder:text-af-text-muted focus:border-af-accent-primary"
+          :placeholder="copy.searchPlaceholder"
+          :aria-label="copy.searchPlaceholder"
+        />
+        <div class="flex flex-wrap gap-1">
+          <button
+            v-for="tab in copy.tabs"
+            :key="tab"
+            type="button"
+            class="rounded-md px-2.5 py-1.5 text-xs font-medium transition"
+            :class="activeTab === tab ? 'bg-af-accent-primary-soft text-af-accent-primary' : 'text-af-text-muted hover:bg-af-bg-subtle'"
+            @click="activeTab = tab"
+          >
+            {{ tab }}
+          </button>
+        </div>
       </div>
     </header>
     <DataTable :columns="columns" :data="filteredBookings" :searchable="false" :page-size="6">
       <template #cell-customer="{ row }">
-        <p class="font-medium">{{ row.customer_name ?? row.customer?.name ?? '—' }}</p>
-        <p class="mt-0.5 text-[8px] text-af-text-muted">{{ row.customer_type ?? row.customer?.type ?? '—' }}</p>
+        <span>{{ row.customer_name ?? row.customer?.name ?? copy.unknown }}</span>
+        <span class="mt-0.5 block text-[10px] text-af-text-muted">{{ row.customer_type ?? row.customer?.type ?? copy.customerTypeFallback }}</span>
       </template>
-      <template #cell-kycStatus="{ row }">
-        <StatusBadge :status="row.kyc_status ?? row.kycStatus ?? 'pending'" />
+      <template #cell-kycStatus="{ value }">
+        <StatusBadge :status="value" />
       </template>
-      <template #cell-mtagChallan="{ row }">
-        {{ row.mtag_challan ?? row.mtagChallan ?? '—' }}
+      <template #cell-mtagChallan="{ value }">
+        {{ value }}
       </template>
-      <template #cell-totalAmount="{ row }">
-        {{ row.total_amount ?? row.total_price ?? '—' }}
+      <template #cell-totalAmount="{ value }">
+        {{ value }}
       </template>
-      <template #cell-tripStatus="{ row }">
-        <StatusBadge :status="row.status" />
+      <template #cell-tripStatus="{ value }">
+        <StatusBadge :status="value" />
       </template>
-      <template #empty>No active booking records available.</template>
+      <template #empty>{{ copy.empty }}</template>
     </DataTable>
+    <footer class="border-t border-af-border-subtle px-5 py-3 text-xs text-af-text-muted">
+      {{ copy.totalsLabel }} {{ filteredBookings.length }} {{ copy.recordsLabel }}
+    </footer>
   </section>
 </template>

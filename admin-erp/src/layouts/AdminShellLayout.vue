@@ -9,9 +9,9 @@ const mobileNavOpen = ref(false)
 <template>
   <div class="min-h-screen bg-af-bg-app text-af-text-primary">
     <Sidebar :is-open="mobileNavOpen" @close="mobileNavOpen = false" />
-    <div class="min-h-screen min-w-0 lg:pl-64">
+    <div class="min-h-screen min-w-0 lg:pl-72">
       <Topbar @toggle-menu="mobileNavOpen = !mobileNavOpen" />
-      <main class="mx-auto w-full max-w-[1800px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <main class="mx-auto w-full max-w-[1800px] px-4 py-5 sm:px-6 lg:px-8 lg:py-5">
         <RouterView />
       </main>
     </div>
