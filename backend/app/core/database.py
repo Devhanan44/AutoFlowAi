@@ -1,9 +1,10 @@
 from collections.abc import Generator
 
 from sqlalchemy import inspect, text
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, SQLModel, create_engine, select
 
 from app.core.config import settings
+from app.core.security import hash_password
 from app.models import Booking, CorporateContract, FleetAsset, KYCDocument, User, Vehicle
 
 engine = create_engine(settings.sqlalchemy_database_url, pool_pre_ping=True)
@@ -65,3 +66,37 @@ def create_db_and_tables() -> None:
                             f"{column_name} {column_type}"
                         )
                     )
+    ensure_bootstrap_admin()
+
+
+def ensure_bootstrap_admin() -> None:
+    email = settings.ADMIN_BOOTSTRAP_EMAIL.strip().lower()
+    password = settings.ADMIN_BOOTSTRAP_PASSWORD
+    if not email and not password:
+        return
+    if not email or not password:
+        raise RuntimeError(
+            "Set both ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD "
+            "to enable the initial administrator account."
+        )
+    if len(password) < 8:
+        raise RuntimeError("ADMIN_BOOTSTRAP_PASSWORD must be at least 8 characters.")
+
+    with Session(engine) as session:
+        existing_user = session.exec(select(User).where(User.email == email)).first()
+        if existing_user is not None:
+            if existing_user.role not in {"admin", "staff"}:
+                raise RuntimeError(
+                    "The bootstrap email already belongs to a non-admin account."
+                )
+            return
+
+        admin = User(
+            full_name=settings.ADMIN_BOOTSTRAP_NAME.strip() or "Fleet Administrator",
+            email=email,
+            phone="Not provided",
+            hashed_password=hash_password(password),
+            role="admin",
+        )
+        session.add(admin)
+        session.commit()

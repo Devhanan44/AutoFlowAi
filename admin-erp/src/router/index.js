@@ -3,6 +3,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 import AdminShellLayout from '@/layouts/AdminShellLayout.vue'
 import DashboardOverviewView from '@/views/DashboardOverviewView.vue'
 import FleetInventoryView from '@/views/FleetInventoryView.vue'
+import SignInView from '@/views/SignInView.vue'
+import { useAuthStore } from '@/stores/authStore'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -16,18 +18,32 @@ const router = createRouter({
           path: 'dashboard',
           name: 'dashboard',
           component: DashboardOverviewView,
-          meta: { title: 'Executive Fleet & Operations Command Center' },
+          meta: { title: 'Executive Fleet & Operations Command Center', requiresAuth: true },
         },
         {
           path: 'fleet-assets',
           name: 'fleet-assets',
           component: FleetInventoryView,
-          meta: { title: 'Fleet & Assets Overview' },
+          meta: { title: 'Fleet & Assets Overview', requiresAuth: true },
         },
       ],
     },
+    { path: '/sign-in', name: 'sign-in', component: SignInView, meta: { guestOnly: true } },
     { path: '/:pathMatch(.*)*', redirect: { name: 'dashboard' } },
   ],
+})
+
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+  const signedIn = await auth.initialize()
+
+  if (to.meta.requiresAuth && !signedIn) {
+    return { name: 'sign-in', query: { redirect: to.fullPath } }
+  }
+  if (to.meta.guestOnly && signedIn) {
+    return { name: 'dashboard' }
+  }
+  return true
 })
 
 export default router
