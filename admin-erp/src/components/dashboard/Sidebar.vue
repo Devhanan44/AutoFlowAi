@@ -45,7 +45,7 @@ const icons = {
         :key="`${item.route}-${item.label}`"
         :to="{ name: item.route }"
         class="flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors"
-        :class="route.name === item.route && item.label === copy.dashboardNavigationLabel
+        :class="route.name === item.route && (item.label === copy.dashboardNavigationLabel || item.route === 'fleet-assets')
           ? 'bg-af-accent-primary text-af-text-inverse shadow-sm'
           : 'text-af-text-inverse/85 hover:bg-af-text-inverse/10 hover:text-af-text-inverse'"
         @click="emit('close')"

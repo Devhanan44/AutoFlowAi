@@ -173,7 +173,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
   const liveDataAvailable = ref(false)
   const navigationItems = ref([
     { label: 'Dashboard', route: 'dashboard', icon: 'grid' },
-    { label: 'Fleet & Assets', route: 'dashboard', icon: 'fleet' },
+    { label: 'Fleet & Assets', route: 'fleet-assets', icon: 'fleet' },
     { label: 'Live Operations Map', route: 'dashboard', icon: 'map' },
     { label: 'Geofencing & Alerts', route: 'dashboard', icon: 'shield' },
     { label: 'Compliance & Safety', route: 'dashboard', icon: 'check' },

@@ -6,6 +6,7 @@
 
   --af-bg-app: #f3f6fb;
   --af-bg-surface: #ffffff;
+  --af-bg-card: #ffffff;
   --af-bg-subtle: #f7f9fc;
   --af-bg-sidebar: #10264f;
   --af-text-primary: #172033;
@@ -24,6 +25,9 @@
   --af-accent-danger-soft: #fff0f1;
   --af-accent-premium: #d4af37;
   --af-accent-premium-soft: #fff8df;
+  --af-status-operational: #14a785;
+  --af-status-maintenance: #e5a331;
+  --af-status-inactive: #8994a5;
 }
 
 body {
