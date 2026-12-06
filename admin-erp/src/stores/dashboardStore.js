@@ -176,7 +176,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     { label: 'Fleet & Assets', route: 'fleet-assets', icon: 'fleet' },
     { label: 'Live Operations Map', route: 'dashboard', icon: 'map' },
     { label: 'Geofencing & Alerts', route: 'dashboard', icon: 'shield' },
-    { label: 'Compliance & Safety', route: 'dashboard', icon: 'check' },
+    { label: 'Compliance & Safety', route: 'compliance-safety', icon: 'check' },
     { label: 'Reports & Analytics', route: 'dashboard', icon: 'chart' },
     { label: 'Fuel & Efficiency', route: 'dashboard', icon: 'fuel' },
     { label: 'Maintenance', route: 'dashboard', icon: 'tool' },

@@ -5,7 +5,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import ai_planner, assets, auth, bookings, corporate, files, kyc, vehicles
+from app.api import (
+    ai_planner,
+    assets,
+    auth,
+    bookings,
+    compliance,
+    corporate,
+    files,
+    kyc,
+    vehicles,
+)
 from app.api.routes.health import router as health_router
 from app.core.config import settings
 from app.core.database import create_db_and_tables
@@ -32,6 +42,7 @@ app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(vehicles.router, prefix=settings.API_V1_PREFIX)
 app.include_router(assets.router, prefix=settings.API_V1_PREFIX)
 app.include_router(bookings.router, prefix=settings.API_V1_PREFIX)
+app.include_router(compliance.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ai_planner.router, prefix=settings.API_V1_PREFIX)
 app.include_router(kyc.router, prefix=settings.API_V1_PREFIX)
 app.include_router(corporate.router, prefix=settings.API_V1_PREFIX)

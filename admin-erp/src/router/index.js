@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import AdminShellLayout from '@/layouts/AdminShellLayout.vue'
 import DashboardOverviewView from '@/views/DashboardOverviewView.vue'
 import FleetInventoryView from '@/views/FleetInventoryView.vue'
+import ComplianceSafetyView from '@/views/ComplianceSafetyView.vue'
 import SignInView from '@/views/SignInView.vue'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -25,6 +26,12 @@ const router = createRouter({
           name: 'fleet-assets',
           component: FleetInventoryView,
           meta: { title: 'Fleet & Assets Overview', requiresAuth: true },
+        },
+        {
+          path: 'compliance-safety',
+          name: 'compliance-safety',
+          component: ComplianceSafetyView,
+          meta: { title: 'Compliance & Safety Hub', requiresAuth: true },
         },
       ],
     },
