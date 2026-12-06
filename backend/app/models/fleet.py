@@ -1,9 +1,10 @@
+from datetime import date
 from decimal import Decimal
 from typing import Literal
 
 from sqlmodel import Field, SQLModel
 
-VehicleStatus = Literal["available", "maintenance", "on_trip"]
+VehicleStatus = Literal["available", "maintenance", "on_trip", "inactive"]
 
 
 class Vehicle(SQLModel, table=True):
@@ -29,3 +30,27 @@ class Vehicle(SQLModel, table=True):
     )
     status: str = Field(default="available", index=True, max_length=32)
     current_mileage: int = Field(default=0, ge=0)
+    location: str | None = Field(default=None, max_length=255)
+    operator_name: str | None = Field(default=None, max_length=120)
+    last_service_date: date | None = Field(default=None)
+    next_service_due: date | None = Field(default=None)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+
+
+class FleetAsset(SQLModel, table=True):
+    __tablename__ = "fleet_assets"
+
+    id: int | None = Field(default=None, primary_key=True)
+    asset_code: str = Field(index=True, unique=True, max_length=32)
+    name: str = Field(min_length=1, max_length=120)
+    category: str = Field(min_length=1, max_length=64)
+    make: str | None = Field(default=None, max_length=80)
+    model: str | None = Field(default=None, max_length=80)
+    status: str = Field(default="operational", index=True, max_length=32)
+    location: str | None = Field(default=None, max_length=255)
+    assigned_to: str | None = Field(default=None, max_length=120)
+    last_service_date: date | None = Field(default=None)
+    next_service_due: date | None = Field(default=None)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)

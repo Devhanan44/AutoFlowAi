@@ -5,6 +5,7 @@ export default {
       colors: {
         'af-bg-app': 'var(--af-bg-app)',
         'af-bg-surface': 'var(--af-bg-surface)',
+        'af-bg-card': 'var(--af-bg-card)',
         'af-bg-subtle': 'var(--af-bg-subtle)',
         'af-bg-sidebar': 'var(--af-bg-sidebar)',
         'af-text-primary': 'var(--af-text-primary)',
@@ -23,6 +24,9 @@ export default {
         'af-accent-danger-soft': 'var(--af-accent-danger-soft)',
         'af-accent-premium': 'var(--af-accent-premium)',
         'af-accent-premium-soft': 'var(--af-accent-premium-soft)',
+        'af-status-operational': 'var(--af-status-operational)',
+        'af-status-maintenance': 'var(--af-status-maintenance)',
+        'af-status-inactive': 'var(--af-status-inactive)',
       },
     },
   },

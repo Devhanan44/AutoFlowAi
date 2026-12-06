@@ -4,19 +4,19 @@ import { computed } from 'vue'
 const props = defineProps({ status: { type: [String, Boolean], default: 'unknown' } })
 const normalized = computed(() => String(props.status).toLowerCase().replaceAll(' ', '_'))
 const classes = computed(() => {
-  if (['on_trip', 'active', 'live', 'approved'].includes(normalized.value)) {
-    return 'bg-af-accent-success/10 text-af-accent-success'
+  if (['on_trip', 'in_operation', 'active', 'live', 'approved', 'operational', 'available', 'in_field'].includes(normalized.value)) {
+    return 'bg-af-status-operational/10 text-af-status-operational'
   }
   if (['pending', 'warning', 'maintenance'].includes(normalized.value)) {
-    return 'bg-af-accent-warning/10 text-af-accent-warning'
+    return 'bg-af-status-maintenance/10 text-af-status-maintenance'
   }
-  if (['breach', 'critical', 'cancelled', 'outside_zone'].includes(normalized.value)) {
+  if (['breach', 'critical', 'cancelled', 'outside_zone', 'inactive'].includes(normalized.value)) {
     return 'bg-af-accent-danger/10 text-af-accent-danger'
   }
   if (['idle', 'info', 'within_zone'].includes(normalized.value)) {
     return 'bg-af-accent-primary/10 text-af-accent-primary'
   }
-  return 'bg-af-border-subtle text-af-text-muted'
+  return 'bg-af-status-inactive/10 text-af-status-inactive'
 })
 </script>
 

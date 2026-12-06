@@ -38,6 +38,10 @@ export function useApiFetch() {
     }
 
     const headers = new Headers(suppliedHeaders)
+    const accessToken = window.localStorage.getItem('access_token')
+    if (accessToken && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${accessToken}`)
+    }
 
     let requestBody
     if (body !== undefined && body !== null) {

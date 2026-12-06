@@ -4,7 +4,7 @@ from sqlalchemy import inspect, text
 from sqlmodel import Session, SQLModel, create_engine
 
 from app.core.config import settings
-from app.models import Booking, CorporateContract, KYCDocument, User, Vehicle
+from app.models import Booking, CorporateContract, FleetAsset, KYCDocument, User, Vehicle
 
 engine = create_engine(settings.sqlalchemy_database_url, pool_pre_ping=True)
 
@@ -20,6 +20,7 @@ def create_db_and_tables() -> None:
         tables=[
             User.__table__,
             Vehicle.__table__,
+            FleetAsset.__table__,
             Booking.__table__,
             KYCDocument.__table__,
             CorporateContract.__table__,
@@ -27,7 +28,7 @@ def create_db_and_tables() -> None:
     )
     existing_columns = {
         table_name: {column["name"] for column in inspect(engine).get_columns(table_name)}
-        for table_name in ("users", "bookings")
+        for table_name in ("users", "bookings", "vehicles")
     }
     new_columns = {
         "users": {"cnic_number": "VARCHAR(15)"},
@@ -35,6 +36,14 @@ def create_db_and_tables() -> None:
             "contract_pdf_url": "VARCHAR(512)",
             "start_odometer_km": "INTEGER",
             "end_odometer_km": "INTEGER",
+        },
+        "vehicles": {
+            "location": "VARCHAR(255)",
+            "operator_name": "VARCHAR(120)",
+            "last_service_date": "DATE",
+            "next_service_due": "DATE",
+            "latitude": "FLOAT",
+            "longitude": "FLOAT",
         },
     }
     with engine.begin() as connection:
