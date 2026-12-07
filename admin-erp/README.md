@@ -23,4 +23,11 @@ workshop inventory, and payroll screens target API routes that are not present
 in the current backend yet. Those failures are surfaced in the UI rather than
 being represented as successfully saved data.
 
+The Compliance & Safety Hub is backed by the authenticated `/api/v1/compliance`
+routes. It stores and manages fleet alerts, inspection/renewal schedules,
+training assignments, audit history, and safety-score snapshots. The hub refreshes
+through REST polling every 30 seconds while visible; records and score history
+start without seeded sample records, and trend history accumulates from the first
+sync and subsequent score changes.
+
 The live map uses OpenStreetMap tiles and needs network access to load them.

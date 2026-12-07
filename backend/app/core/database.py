@@ -5,7 +5,21 @@ from sqlmodel import Session, SQLModel, create_engine, select
 
 from app.core.config import settings
 from app.core.security import hash_password
-from app.models import Booking, CorporateContract, FleetAsset, KYCDocument, User, Vehicle
+from app.models import (
+    Booking,
+    ComplianceAudit,
+    ComplianceRenewal,
+    CorporateContract,
+    FleetAsset,
+    GeofenceAlert,
+    GeofenceZone,
+    KYCDocument,
+    SafetyAlert,
+    SafetyScoreSnapshot,
+    TrainingAssignment,
+    User,
+    Vehicle,
+)
 
 engine = create_engine(settings.sqlalchemy_database_url, pool_pre_ping=True)
 
@@ -22,9 +36,16 @@ def create_db_and_tables() -> None:
             User.__table__,
             Vehicle.__table__,
             FleetAsset.__table__,
+            GeofenceZone.__table__,
+            GeofenceAlert.__table__,
             Booking.__table__,
             KYCDocument.__table__,
             CorporateContract.__table__,
+            SafetyAlert.__table__,
+            ComplianceRenewal.__table__,
+            TrainingAssignment.__table__,
+            SafetyScoreSnapshot.__table__,
+            ComplianceAudit.__table__,
         ],
     )
     existing_columns = {

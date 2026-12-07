@@ -1,159 +1,181 @@
 <script setup>
-import { onMounted, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDynamicAlert } from '@/composables/useDynamicAlert'
 import { useWebSocket } from '@/composables/useWebSocket'
 import { useGeofenceStore } from '@/stores/geofenceStore'
+import ActiveGeofencesTable from '@/components/geofence/ActiveGeofencesTable.vue'
+import AlertInspectModal from '@/components/geofence/AlertInspectModal.vue'
+import GeofenceEditorModal from '@/components/geofence/GeofenceEditorModal.vue'
+import GeofencePageHeader from '@/components/geofence/GeofencePageHeader.vue'
+import LiveAlertsFeed from '@/components/geofence/LiveAlertsFeed.vue'
 import LiveFleetMap from '@/components/geofence/LiveFleetMap.vue'
-import SecurityAlertFeed from '@/components/geofence/SecurityAlertFeed.vue'
-import GeofenceZoneEditor from '@/components/geofence/GeofenceZoneEditor.vue'
 
 const geofence = useGeofenceStore()
 const { pushAlert } = useDynamicAlert()
-const socket = useWebSocket()
+const { isConnected, lastMessage, error: socketError, connect } = useWebSocket(createWebSocketUrl())
+const editorOpen = ref(false)
+const editingZone = ref(null)
+const savingZone = ref(false)
+const busyZoneId = ref(null)
+const busyAlertId = ref(null)
+const actionError = ref('')
+const inspectOpen = ref(false)
+const inspectLoading = ref(false)
+const inspectError = ref('')
+const inspectedAlert = ref(null)
+let refreshTimer = null
 
-onMounted(async () => {
-  socket.connect()
+function createWebSocketUrl() {
+  const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1').replace(/\/+$/, '')
+  const configuredUrl = import.meta.env.VITE_GEOFENCE_WS_URL
+  const endpoint = configuredUrl || `${apiBase}/geofence/ws`
+  const url = new URL(endpoint, window.location.origin)
+  if (!configuredUrl) url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  const token = window.localStorage.getItem('access_token')
+  if (token) url.searchParams.set('access_token', token)
+  return url.toString()
+}
+
+async function syncData() {
+  actionError.value = ''
   try {
-    await geofence.fetchZones()
+    await geofence.fetchData()
   } catch (error) {
-    pushAlert(error.message, 'warning')
-  }
-})
-
-watch(socket.lastMessage, (message) => {
-  if (!message) return
-  geofence.ingestTelemetryPoint(message)
-  if (message.alert) {
-    pushAlert(message.alert.message || message.alert.type || 'Geo-fence alert', 'danger')
-  }
-})
-
-async function createZone(payload) {
-  try {
-    await geofence.createZone(payload)
-    pushAlert('Geo-fence zone created.', 'success')
-  } catch (error) {
-    pushAlert(error.message, 'danger')
+    actionError.value = error instanceof Error ? error.message : 'Geofence data could not be refreshed.'
   }
 }
 
-async function toggleImmobilizer(vehicleId) {
+onMounted(() => {
+  connect()
+  syncData()
+  refreshTimer = window.setInterval(syncData, 15000)
+})
+
+onBeforeUnmount(() => {
+  window.clearInterval(refreshTimer)
+})
+
+watch(lastMessage, (message) => {
+  if (!message) return
+  if (message.type === 'telemetry_snapshot') geofence.ingestTelemetrySnapshot(message.vehicles)
+  else geofence.ingestTelemetryPoint(message)
+  if (message.alert) {
+    pushAlert(message.alert.message || message.alert.type || 'Geofence alert received', 'warning')
+  }
+})
+
+function openCreate() {
+  editingZone.value = null
+  editorOpen.value = true
+}
+
+function openEdit(zone) {
+  editingZone.value = zone
+  editorOpen.value = true
+}
+
+async function saveZone(payload) {
+  savingZone.value = true
+  actionError.value = ''
   try {
-    await geofence.toggleImmobilizer(vehicleId)
-    pushAlert('Immobilizer command sent.', 'warning')
+    if (editingZone.value) await geofence.updateZone(editingZone.value.id, payload)
+    else await geofence.createZone(payload)
+    editorOpen.value = false
+    pushAlert(editingZone.value ? 'Geofence settings saved.' : 'Geofence created.', 'success')
   } catch (error) {
-    pushAlert(error.message, 'danger')
+    actionError.value = error instanceof Error ? error.message : 'Geofence could not be saved.'
+  } finally {
+    savingZone.value = false
+  }
+}
+
+async function toggleZone(zone) {
+  busyZoneId.value = zone.id
+  actionError.value = ''
+  try {
+    await geofence.updateZone(zone.id, { active: !zone.active })
+  } catch (error) {
+    actionError.value = error instanceof Error ? error.message : 'Geofence status could not be updated.'
+  } finally {
+    busyZoneId.value = null
+  }
+}
+
+async function acknowledgeAlert(alert) {
+  busyAlertId.value = alert.id
+  actionError.value = ''
+  try {
+    await geofence.acknowledgeAlert(alert.id)
+    pushAlert('Alert acknowledged.', 'success')
+  } catch (error) {
+    actionError.value = error instanceof Error ? error.message : 'Alert could not be acknowledged.'
+  } finally {
+    busyAlertId.value = null
+  }
+}
+
+async function inspectAlert(alert) {
+  inspectedAlert.value = alert
+  inspectOpen.value = true
+  inspectLoading.value = true
+  inspectError.value = ''
+  try {
+    inspectedAlert.value = await geofence.inspectAlert(alert.id)
+  } catch (error) {
+    inspectError.value = error instanceof Error ? error.message : 'Alert details could not be loaded.'
+  } finally {
+    inspectLoading.value = false
   }
 }
 </script>
 
 <template>
-  <section class="page">
-    <header class="page-heading">
-      <div><p class="eyebrow">FLEET SECURITY</p><h1>Live geo-fence</h1><p>Watch telemetry, safety alerts, and geo-fence boundaries.</p></div>
-      <span class="connection" :class="{ connected: socket.isConnected }">
-        <i></i>{{ socket.isConnected ? 'Live connection' : 'Reconnecting' }}
-      </span>
-    </header>
-    <p v-if="socket.error" class="notice" role="status">{{ socket.error }}</p>
-    <p v-if="geofence.error" class="notice" role="status">{{ geofence.error }}</p>
-    <div class="map-grid">
+  <section class="grid gap-4">
+    <GeofencePageHeader
+      :last-updated="geofence.lastUpdated"
+      :loading="geofence.loading"
+      :connected="isConnected"
+      @sync="syncData"
+      @create="openCreate"
+    />
+
+    <p v-if="geofence.error || actionError || socketError" class="rounded-lg border border-af-accent-warning/30 bg-af-accent-warning-soft px-4 py-3 text-sm text-af-text-primary" role="alert">
+      {{ actionError || geofence.error || socketError }}
+    </p>
+
+    <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,0.82fr)]">
       <LiveFleetMap :vehicles="geofence.liveVehicles" :zones="geofence.zones" />
-      <div class="side-panel">
-        <SecurityAlertFeed
-          :alerts="geofence.alerts"
-          :vehicles="geofence.liveVehicles"
-          @toggle-immobilizer="toggleImmobilizer"
-        />
-        <GeofenceZoneEditor @create="createZone" />
-      </div>
+      <LiveAlertsFeed
+        :alerts="geofence.alerts"
+        :loading="geofence.loading"
+        :busy-alert-id="busyAlertId"
+        @acknowledge="acknowledgeAlert"
+        @inspect="inspectAlert"
+      />
     </div>
+
+    <ActiveGeofencesTable
+      :zones="geofence.zones"
+      :alerts="geofence.alerts"
+      :loading="geofence.loading"
+      :busy-zone-id="busyZoneId"
+      @edit="openEdit"
+      @toggle="toggleZone"
+    />
+
+    <GeofenceEditorModal
+      :open="editorOpen"
+      :zone="editingZone"
+      :saving="savingZone"
+      @close="editorOpen = false"
+      @save="saveZone"
+    />
+    <AlertInspectModal
+      :open="inspectOpen"
+      :alert="inspectedAlert"
+      :loading="inspectLoading"
+      :error="inspectError"
+      @close="inspectOpen = false"
+    />
   </section>
 </template>
-
-<style scoped>
-.page {
-  display: grid;
-  gap: 1.3rem;
-}
-
-.page-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-}
-
-h1,
-.page-heading p {
-  margin: 0;
-}
-
-h1 {
-  margin: 0.3rem 0;
-  font-size: clamp(1.8rem, 3vw, 2.4rem);
-}
-
-.page-heading p:not(.eyebrow) {
-  color: var(--text-muted);
-}
-
-.eyebrow {
-  margin: 0;
-  color: var(--accent-primary);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-}
-
-.connection {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: 999px;
-  color: var(--accent-warning);
-  font-size: 0.8rem;
-}
-
-.connection i {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.connection.connected {
-  color: var(--accent-success);
-}
-
-.notice {
-  margin: 0;
-  color: var(--accent-warning);
-}
-
-.map-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(18rem, 0.8fr);
-  align-items: start;
-  gap: 1rem;
-}
-
-.side-panel {
-  display: grid;
-  gap: 1rem;
-}
-
-@media (max-width: 1050px) {
-  .map-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 560px) {
-  .page-heading {
-    flex-direction: column;
-  }
-}
-</style>
