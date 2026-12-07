@@ -28,6 +28,17 @@
   --af-status-operational: #14a785;
   --af-status-maintenance: #e5a331;
   --af-status-inactive: #8994a5;
+
+  --bg-surface: var(--af-bg-surface);
+  --bg-card: var(--af-bg-card);
+  --bg-sidebar: var(--af-bg-sidebar);
+  --text-primary: var(--af-text-primary);
+  --text-muted: var(--af-text-muted);
+  --border-subtle: var(--af-border-subtle);
+  --accent-primary: var(--af-accent-primary);
+  --status-active: var(--af-accent-success);
+  --status-warning: var(--af-accent-warning);
+  --status-critical: var(--af-accent-danger);
 }
 
 body {

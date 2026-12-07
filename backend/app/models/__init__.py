@@ -8,6 +8,7 @@ from app.models.compliance import (
 )
 from app.models.corporate import CorporateContract
 from app.models.fleet import FleetAsset, Vehicle
+from app.models.geofence import GeofenceAlert, GeofenceZone
 from app.models.kyc import KYCDocument
 from app.models.user import User
 
@@ -17,6 +18,8 @@ __all__ = [
     "ComplianceRenewal",
     "CorporateContract",
     "FleetAsset",
+    "GeofenceAlert",
+    "GeofenceZone",
     "KYCDocument",
     "SafetyAlert",
     "SafetyScoreSnapshot",

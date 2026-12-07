@@ -175,7 +175,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     { label: 'Dashboard', route: 'dashboard', icon: 'grid' },
     { label: 'Fleet & Assets', route: 'fleet-assets', icon: 'fleet' },
     { label: 'Live Operations Map', route: 'dashboard', icon: 'map' },
-    { label: 'Geofencing & Alerts', route: 'dashboard', icon: 'shield' },
+    { label: 'Geofencing & Alerts', route: 'geofencing-alerts', icon: 'shield', roles: ['admin', 'staff'], permission: 'geofence:view', badgeKey: 'geofenceAlerts' },
     { label: 'Compliance & Safety', route: 'compliance-safety', icon: 'check' },
     { label: 'Reports & Analytics', route: 'dashboard', icon: 'chart' },
     { label: 'Fuel & Efficiency', route: 'dashboard', icon: 'fuel' },
