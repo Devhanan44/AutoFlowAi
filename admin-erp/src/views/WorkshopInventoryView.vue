@@ -5,8 +5,10 @@ import SparePartForm from '@/components/erp/SparePartForm.vue'
 import MaintenanceLogForm from '@/components/erp/MaintenanceLogForm.vue'
 import { useDynamicAlert } from '@/composables/useDynamicAlert'
 import { useWorkshopPayrollStore } from '@/stores/workshopPayrollStore'
+import { useStaffStore } from '@/stores/staffStore'
 
 const workshop = useWorkshopPayrollStore()
+const staff = useStaffStore()
 const { pushAlert } = useDynamicAlert()
 const columns = [
   { key: 'name', label: 'Part', sortable: true },
@@ -17,17 +19,20 @@ const columns = [
 ]
 
 onMounted(async () => {
-  try {
-    await workshop.fetchParts()
-  } catch (error) {
-    pushAlert(error.message, 'warning')
-  }
+  const results = await Promise.allSettled([workshop.fetchParts(), staff.fetchStaff()])
+  results.filter((result) => result.status === 'rejected').forEach((result) => pushAlert(result.reason.message, 'warning'))
 })
 
 async function createPart(payload) {
   try {
-    await workshop.createPart(payload)
-    pushAlert('Part saved.', 'success')
+    const existing = workshop.parts.find((part) => part.sku.toUpperCase() === payload.sku.trim().toUpperCase())
+    if (existing) {
+      await workshop.restockPart(existing.id, payload.quantity)
+      pushAlert('Spare part stock restocked.', 'success')
+    } else {
+      await workshop.createPart(payload)
+      pushAlert('Spare part added.', 'success')
+    }
   } catch (error) {
     pushAlert(error.message, 'danger')
   }
@@ -59,10 +64,9 @@ async function logMaintenance(payload) {
       </div>
       <div class="forms">
         <SparePartForm @submit="createPart" />
-        <MaintenanceLogForm @submit="logMaintenance" />
+        <MaintenanceLogForm :staff="staff.staff" @submit="logMaintenance" />
       </div>
     </div>
-    <p class="backend-note">Workshop API routes are a frontend integration target and are not implemented in the current backend.</p>
   </section>
 </template>
 
@@ -114,10 +118,6 @@ h2 {
 
 .notice {
   color: var(--accent-warning);
-}
-
-.backend-note {
-  font-size: 0.82rem;
 }
 
 @media (max-width: 950px) {

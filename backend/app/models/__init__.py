@@ -10,6 +10,13 @@ from app.models.corporate import CorporateContract
 from app.models.fleet import FleetAsset, Vehicle
 from app.models.geofence import GeofenceAlert, GeofenceZone
 from app.models.kyc import KYCDocument
+from app.models.staff import (
+    MaintenanceLog,
+    PayrollRecord,
+    SparePart,
+    StaffMember,
+    VehicleInspection,
+)
 from app.models.user import User
 
 __all__ = [
@@ -21,9 +28,14 @@ __all__ = [
     "GeofenceAlert",
     "GeofenceZone",
     "KYCDocument",
+    "MaintenanceLog",
+    "PayrollRecord",
     "SafetyAlert",
     "SafetyScoreSnapshot",
+    "SparePart",
+    "StaffMember",
     "TrainingAssignment",
     "User",
     "Vehicle",
+    "VehicleInspection",
 ]

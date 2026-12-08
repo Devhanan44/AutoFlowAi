@@ -31,12 +31,22 @@ export const useWorkshopPayrollStore = defineStore('workshopPayroll', () => {
     return created
   }
 
+  async function restockPart(id, quantity) {
+    const updated = await request(`/workshop/parts/${encodeURIComponent(id)}/restock`, {
+      method: 'PATCH',
+      query: { quantity },
+    })
+    parts.value = parts.value.map((part) => String(part.id) === String(id) ? updated : part)
+    return updated
+  }
+
   async function logMaintenance(payload) {
     const created = await request('/workshop/maintenance-logs', {
       method: 'POST',
       body: payload,
     })
     maintenanceLogs.value = [created, ...maintenanceLogs.value]
+    await fetchParts()
     return created
   }
 
@@ -67,6 +77,7 @@ export const useWorkshopPayrollStore = defineStore('workshopPayroll', () => {
     error,
     fetchParts,
     createPart,
+    restockPart,
     logMaintenance,
     fetchPayrolls,
     generateSalarySlip,

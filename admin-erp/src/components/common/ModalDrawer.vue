@@ -29,7 +29,7 @@ function close() {
 <style scoped>
 .drawer-backdrop {
   position: fixed;
-  z-index: 20;
+  z-index: 80;
   inset: 0;
   display: flex;
   justify-content: flex-end;

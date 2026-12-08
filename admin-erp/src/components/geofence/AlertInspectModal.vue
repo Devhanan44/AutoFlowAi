@@ -9,7 +9,7 @@ defineEmits(['close'])
 </script>
 
 <template>
-  <div v-if="open" class="fixed inset-0 z-[70] grid place-items-center bg-af-bg-sidebar/50 p-4" @click.self="$emit('close')">
+  <div v-if="open" class="fixed inset-0 z-[1100] grid place-items-center bg-af-bg-sidebar/50 p-4" @click.self="$emit('close')">
     <section class="w-full max-w-lg rounded-xl border border-af-border-subtle bg-af-bg-card p-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="inspect-alert-title">
       <header class="flex items-start justify-between gap-4">
         <div><p class="text-xs font-semibold uppercase tracking-wide text-af-accent-danger">Alert inspection</p><h2 id="inspect-alert-title" class="mt-1 text-lg font-semibold text-af-text-primary">{{ alert?.title || 'Alert details' }}</h2></div>
