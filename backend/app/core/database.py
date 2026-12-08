@@ -14,11 +14,16 @@ from app.models import (
     GeofenceAlert,
     GeofenceZone,
     KYCDocument,
+    MaintenanceLog,
+    PayrollRecord,
     SafetyAlert,
     SafetyScoreSnapshot,
+    SparePart,
+    StaffMember,
     TrainingAssignment,
     User,
     Vehicle,
+    VehicleInspection,
 )
 
 engine = create_engine(settings.sqlalchemy_database_url, pool_pre_ping=True)
@@ -38,6 +43,11 @@ def create_db_and_tables() -> None:
             FleetAsset.__table__,
             GeofenceZone.__table__,
             GeofenceAlert.__table__,
+            StaffMember.__table__,
+            VehicleInspection.__table__,
+            SparePart.__table__,
+            MaintenanceLog.__table__,
+            PayrollRecord.__table__,
             Booking.__table__,
             KYCDocument.__table__,
             CorporateContract.__table__,

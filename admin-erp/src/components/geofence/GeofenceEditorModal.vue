@@ -55,7 +55,7 @@ function submit() {
 </script>
 
 <template>
-  <div v-if="open" class="fixed inset-0 z-[70] grid place-items-center bg-af-bg-sidebar/50 p-4" @click.self="emit('close')">
+  <div v-if="open" class="fixed inset-0 z-[1100] grid place-items-center bg-af-bg-sidebar/50 p-4" @click.self="emit('close')">
     <section class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-af-border-subtle bg-af-bg-card p-5 shadow-2xl" role="dialog" aria-modal="true" :aria-label="zone ? 'Edit geofence' : 'Create geofence'">
       <header class="mb-5 flex items-center justify-between">
         <div><h2 class="text-lg font-semibold text-af-text-primary">{{ zone ? 'Geofence settings' : 'Create geofence' }}</h2><p class="mt-1 text-xs text-af-text-muted">Configure the monitored area and speed policy.</p></div>

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { useDashboardStore } from '@/stores/dashboardStore'
 import { useAuthStore } from '@/stores/authStore'
 import { useGeofenceStore } from '@/stores/geofenceStore'
+import { useStaffStore } from '@/stores/staffStore'
 
 defineProps({
   isOpen: { type: Boolean, default: false },
@@ -14,6 +15,7 @@ const route = useRoute()
 const dashboard = useDashboardStore()
 const auth = useAuthStore()
 const geofence = useGeofenceStore()
+const staff = useStaffStore()
 const copy = dashboard.content.shell
 const navigationItems = computed(() => dashboard.navigationItems.filter((item) => {
   const roleAllowed = !item.roles || item.roles.includes(auth.user?.role)
@@ -25,6 +27,8 @@ const systemHealthy = computed(() => dashboard.errors.length === 0 && !geofence.
 
 function badgeCount(item) {
   if (item.badgeKey === 'geofenceAlerts') return geofence.openAlertCount
+  if (item.badgeKey === 'staffOnDuty') return staff.kpis.onDuty
+  if (item.badgeKey === 'lowStock') return staff.parts.filter((part) => part.quantity <= part.low_stock_threshold).length
   return 0
 }
 

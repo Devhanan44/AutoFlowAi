@@ -5,6 +5,8 @@ import DashboardOverviewView from '@/views/DashboardOverviewView.vue'
 import FleetInventoryView from '@/views/FleetInventoryView.vue'
 import ComplianceSafetyView from '@/views/ComplianceSafetyView.vue'
 import LiveGeoFenceView from '@/views/LiveGeoFenceView.vue'
+import StaffManagementView from '@/views/StaffManagementView.vue'
+import WorkshopInventoryView from '@/views/WorkshopInventoryView.vue'
 import SignInView from '@/views/SignInView.vue'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -39,6 +41,18 @@ const router = createRouter({
           name: 'geofencing-alerts',
           component: LiveGeoFenceView,
           meta: { title: 'Geofencing & Alerts', requiresAuth: true },
+        },
+        {
+          path: 'staff',
+          name: 'staff',
+          component: StaffManagementView,
+          meta: { title: 'Staff Management', requiresAuth: true },
+        },
+        {
+          path: 'workshop-inventory',
+          name: 'workshop-inventory',
+          component: WorkshopInventoryView,
+          meta: { title: 'Workshop Inventory & Maintenance', requiresAuth: true },
         },
       ],
     },

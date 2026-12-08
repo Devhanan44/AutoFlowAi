@@ -47,7 +47,6 @@ async function generateSlip(payload) {
       <template #empty>No payroll records are available.</template>
     </DataTable>
     <PayrollSlipModal v-model:open="modalOpen" :employees="payroll.payrolls" @generate="generateSlip" />
-    <p class="backend-note">Payroll API routes are a frontend integration target and are not implemented in the current backend.</p>
   </section>
 </template>
 
@@ -99,10 +98,6 @@ h1 {
 
 .notice {
   color: var(--accent-warning);
-}
-
-.backend-note {
-  font-size: 0.82rem;
 }
 
 @media (max-width: 560px) {
