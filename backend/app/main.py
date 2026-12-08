@@ -1,14 +1,32 @@
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from jose import JWTError, jwt
+from sqlmodel import Session, select
 
-from app.api import ai_planner, auth, bookings, corporate, files, kyc, vehicles
+from app.api import (
+    ai_planner,
+    assets,
+    auth,
+    bookings,
+    compliance,
+    corporate,
+    files,
+    geofence,
+    kyc,
+    staff,
+    vehicles,
+)
 from app.api.routes.health import router as health_router
 from app.core.config import settings
-from app.core.database import create_db_and_tables
+from app.core.database import create_db_and_tables, engine
+from app.models.staff import StaffMember
+from app.models.user import User
+from app.services.vehicle_telemetry import build_vehicle_telemetry
 
 
 @asynccontextmanager
@@ -30,11 +48,103 @@ app.add_middleware(
 app.include_router(health_router)
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(vehicles.router, prefix=settings.API_V1_PREFIX)
+app.include_router(geofence.router, prefix=settings.API_V1_PREFIX)
+app.include_router(staff.router, prefix=settings.API_V1_PREFIX)
+app.include_router(assets.router, prefix=settings.API_V1_PREFIX)
 app.include_router(bookings.router, prefix=settings.API_V1_PREFIX)
+app.include_router(compliance.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ai_planner.router, prefix=settings.API_V1_PREFIX)
 app.include_router(kyc.router, prefix=settings.API_V1_PREFIX)
 app.include_router(corporate.router, prefix=settings.API_V1_PREFIX)
 app.include_router(files.router)
+
+
+@app.websocket(f"{settings.API_V1_PREFIX}/geofence/ws")
+async def geofence_telemetry_socket(websocket: WebSocket) -> None:
+    token = websocket.query_params.get("access_token")
+    if not token:
+        await websocket.close(code=1008)
+        return
+    try:
+        claims = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        user_id = int(claims.get("sub", ""))
+    except (JWTError, ValueError):
+        await websocket.close(code=1008)
+        return
+
+    with Session(engine) as session:
+        user = session.get(User, user_id)
+        if user is None or user.role not in {"admin", "staff"}:
+            await websocket.close(code=1008)
+            return
+
+    await websocket.accept()
+    try:
+        while True:
+            with Session(engine) as session:
+                telemetry = build_vehicle_telemetry(session)
+            await websocket.send_json({"type": "telemetry_snapshot", "vehicles": telemetry})
+            try:
+                await asyncio.wait_for(websocket.receive_text(), timeout=10)
+            except asyncio.TimeoutError:
+                pass
+    except WebSocketDisconnect:
+        return
+
+
+@app.websocket(f"{settings.API_V1_PREFIX}/staff/ws")
+async def staff_roster_socket(websocket: WebSocket) -> None:
+    token = websocket.query_params.get("access_token")
+    if not token:
+        await websocket.close(code=1008)
+        return
+    try:
+        claims = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        user_id = int(claims.get("sub", ""))
+    except (JWTError, ValueError):
+        await websocket.close(code=1008)
+        return
+
+    with Session(engine) as session:
+        user = session.get(User, user_id)
+        if user is None or user.role not in {"admin", "staff"}:
+            await websocket.close(code=1008)
+            return
+
+    await websocket.accept()
+    try:
+        while True:
+            with Session(engine) as session:
+                staff_members = session.exec(
+                    select(StaffMember).where(StaffMember.active.is_(True)).order_by(StaffMember.full_name)
+                ).all()
+                roster = [
+                    {
+                        "id": member.id,
+                        "employee_no": member.employee_no,
+                        "full_name": member.full_name,
+                        "role_type": member.role_type,
+                        "status": member.status,
+                        "email": member.email,
+                        "phone": member.phone,
+                        "base_salary_pkr": str(member.base_salary_pkr),
+                        "trip_bonus_pkr": str(member.trip_bonus_pkr),
+                        "shift_name": member.shift_name,
+                        "shift_start": member.shift_start,
+                        "shift_end": member.shift_end,
+                        "vehicle_id": member.vehicle_id,
+                        "trip_id": member.trip_id,
+                        "active": member.active,
+                    }
+                    for member in staff_members
+                ]
+            await websocket.send_json({"type": "staff_snapshot", "staff": roster})
+            try:
+                await asyncio.wait_for(websocket.receive_text(), timeout=10)
+            except asyncio.TimeoutError:
+                pass
+    except WebSocketDisconnect:
+        return
 
 uploads_dir = Path(__file__).resolve().parents[1] / "uploads"
 uploads_dir.mkdir(parents=True, exist_ok=True)

@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
@@ -92,6 +92,29 @@ def list_vehicles(
     return list(session.exec(statement).all())
 
 
+@router.get("/fleet", response_model=list[Vehicle])
+def list_fleet_vehicles(
+    session: SessionDep,
+    _: AdminOrStaff,
+) -> list[Vehicle]:
+    return list(session.exec(select(Vehicle).order_by(Vehicle.id)).all())
+
+
+@router.get("/{vehicle_id}", response_model=Vehicle)
+def get_vehicle(
+    vehicle_id: int,
+    session: SessionDep,
+    _: AdminOrStaff,
+) -> Vehicle:
+    vehicle = session.get(Vehicle, vehicle_id)
+    if vehicle is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Vehicle not found",
+        )
+    return vehicle
+
+
 @router.patch("/{vehicle_id}", response_model=Vehicle)
 def update_vehicle(
     vehicle_id: int,
@@ -107,14 +130,64 @@ def update_vehicle(
         )
 
     updates = payload.model_dump(exclude_unset=True)
-    if any(value is None for value in updates.values()):
+    required_fields = {
+        "name",
+        "brand",
+        "model_year",
+        "plate_number",
+        "chassis_no",
+        "category",
+        "seats",
+        "transmission",
+        "base_rate_per_day",
+        "dynamic_rate_multiplier",
+        "status",
+        "current_mileage",
+    }
+    if any(value is None and field in required_fields for field, value in updates.items()):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Vehicle update values cannot be null",
         )
+    if isinstance(updates.get("plate_number"), str):
+        updates["plate_number"] = updates["plate_number"].strip().upper()
+    if isinstance(updates.get("chassis_no"), str):
+        updates["chassis_no"] = updates["chassis_no"].strip().upper()
     for field, value in updates.items():
         setattr(vehicle, field, value)
     session.add(vehicle)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A vehicle with this plate number or chassis number already exists",
+        ) from None
     session.refresh(vehicle)
     return vehicle
+
+
+@router.delete("/{vehicle_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_vehicle(
+    vehicle_id: int,
+    session: SessionDep,
+    _: AdminOrStaff,
+) -> Response:
+    vehicle = session.get(Vehicle, vehicle_id)
+    if vehicle is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Vehicle not found",
+        )
+    booking = session.exec(
+        select(Booking).where(Booking.vehicle_id == vehicle_id)
+    ).first()
+    if booking is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Vehicles with booking history cannot be deleted",
+        )
+    session.delete(vehicle)
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

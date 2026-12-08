@@ -1,0 +1,51 @@
+@import "tailwindcss";
+@config "../../../tailwind.config.js";
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --af-bg-app: #f3f6fb;
+  --af-bg-surface: #ffffff;
+  --af-bg-card: #ffffff;
+  --af-bg-subtle: #f7f9fc;
+  --af-bg-sidebar: #10264f;
+  --af-text-primary: #172033;
+  --af-text-secondary: #4a5568;
+  --af-text-muted: #7b879b;
+  --af-text-inverse: #ffffff;
+  --af-border-subtle: #e5eaf2;
+  --af-border-strong: #cfd7e4;
+  --af-accent-primary: #3b82f6;
+  --af-accent-primary-soft: #eaf2ff;
+  --af-accent-success: #14a785;
+  --af-accent-success-soft: #e8f7f1;
+  --af-accent-warning: #e5a331;
+  --af-accent-warning-soft: #fff5df;
+  --af-accent-danger: #df5360;
+  --af-accent-danger-soft: #fff0f1;
+  --af-accent-premium: #d4af37;
+  --af-accent-premium-soft: #fff8df;
+  --af-status-operational: #14a785;
+  --af-status-maintenance: #e5a331;
+  --af-status-inactive: #8994a5;
+  --status-moving: var(--af-status-operational);
+  --status-idle: var(--af-status-maintenance);
+  --status-alert: var(--af-accent-danger);
+
+  --bg-surface: var(--af-bg-surface);
+  --bg-card: var(--af-bg-card);
+  --bg-sidebar: var(--af-bg-sidebar);
+  --text-primary: var(--af-text-primary);
+  --text-muted: var(--af-text-muted);
+  --border-subtle: var(--af-border-subtle);
+  --accent-primary: var(--af-accent-primary);
+  --status-active: var(--af-accent-success);
+  --status-warning: var(--af-accent-warning);
+  --status-critical: var(--af-accent-danger);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
