@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 class GeofenceZoneCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     zone_type: str = Field(default="Polygon", max_length=32)
+    zone_kind: Literal["allowed", "restricted"] = "allowed"
     coordinates: list[list[float]]
     max_speed_kmh: int = Field(default=50, gt=0)
     active: bool = True
@@ -37,6 +38,7 @@ class GeofenceZoneCreate(BaseModel):
 class GeofenceZoneUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
     zone_type: str | None = Field(default=None, max_length=32)
+    zone_kind: Literal["allowed", "restricted"] | None = None
     coordinates: list[list[float]] | None = None
     max_speed_kmh: int | None = Field(default=None, gt=0)
     active: bool | None = None

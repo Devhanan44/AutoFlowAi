@@ -25,9 +25,10 @@ const filtered = computed(() => {
     })
   })
   if (props.sortable && sortKey.value) {
+    const column = props.columns.find((item) => item.key === sortKey.value)
     rows = [...rows].sort((left, right) => {
-      const a = left[sortKey.value]
-      const b = right[sortKey.value]
+      const a = column?.value ? column.value(left) : left[sortKey.value]
+      const b = column?.value ? column.value(right) : right[sortKey.value]
       if (a == null || b == null) return 0
       return (typeof a === 'number' && typeof b === 'number'
         ? a - b

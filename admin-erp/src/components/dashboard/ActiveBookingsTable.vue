@@ -23,7 +23,7 @@ const columns = computed(() => copy.value.columns.map((column) => {
     return { ...column, value: (row) => mtagAndChallan(row) }
   }
   if (column.key === 'totalAmount') {
-    return { ...column, value: (row) => amount(row.total_amount ?? row.total_price ?? row.totalAmount) }
+    return { ...column, value: (row) => row.total_amount ?? row.total_price ?? row.totalAmount }
   }
   if (column.key === 'tripStatus') {
     return { ...column, value: (row) => row.status ?? row.trip_status ?? copy.value.unknown }
@@ -31,22 +31,34 @@ const columns = computed(() => copy.value.columns.map((column) => {
   return column
 }))
 const filteredBookings = computed(() => {
-  const selectedTab = activeTab.value.toLowerCase().replaceAll(' ', '_')
+  const selectedTab = normalizeStatus(activeTab.value)
   const query = searchQuery.value.trim().toLocaleLowerCase()
   return bookings.value.filter((booking) => {
-    const status = String(booking.status ?? booking.trip_status ?? '').toLowerCase().replaceAll(' ', '_')
+    const status = normalizeStatus(booking.status ?? booking.trip_status)
     const matchesTab = selectedTab === 'all' || status === selectedTab
     const searchable = [
+      booking.id,
       booking.booking_code,
       booking.customer_name,
       booking.customer?.name,
+      booking.customer_type,
       booking.kyc_status,
       booking.status,
       booking.trip_status,
+      booking.vehicle_name,
+      booking.destination,
+      booking.total_amount,
+      booking.total_price,
+      booking.mtag_amount,
+      booking.challan_amount,
     ].join(' ').toLocaleLowerCase()
     return matchesTab && (!query || searchable.includes(query))
   })
 })
+
+function normalizeStatus(value) {
+  return String(value || '').trim().toLocaleLowerCase().replace(/[\s-]+/g, '_')
+}
 
 function amount(value) {
   if (value === undefined || value === null || value === '') return copy.value.unknown
@@ -107,15 +119,16 @@ function mtagAndChallan(booking) {
         {{ value }}
       </template>
       <template #cell-totalAmount="{ value }">
-        {{ value }}
+        {{ amount(value) }}
       </template>
       <template #cell-tripStatus="{ value }">
         <StatusBadge :status="value" />
       </template>
-      <template #empty>{{ copy.empty }}</template>
+      <template #empty>{{ dashboard.loading ? copy.loading : copy.empty }}</template>
     </DataTable>
     <footer class="border-t border-af-border-subtle px-5 py-3 text-xs text-af-text-muted">
-      {{ copy.totalsLabel }} {{ filteredBookings.length }} {{ copy.recordsLabel }}
+      <span v-if="dashboard.loading" role="status">{{ copy.loading }}</span>
+      <span v-else>{{ copy.totalsLabel }} {{ filteredBookings.length }} {{ copy.recordsLabel }}</span>
     </footer>
   </section>
 </template>

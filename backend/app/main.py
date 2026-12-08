@@ -24,9 +24,9 @@ from app.api import (
 from app.api.routes.health import router as health_router
 from app.core.config import settings
 from app.core.database import create_db_and_tables, engine
-from app.models.fleet import Vehicle
 from app.models.staff import StaffMember
 from app.models.user import User
+from app.services.vehicle_telemetry import build_vehicle_telemetry
 
 
 @asynccontextmanager
@@ -82,19 +82,7 @@ async def geofence_telemetry_socket(websocket: WebSocket) -> None:
     try:
         while True:
             with Session(engine) as session:
-                vehicles = session.exec(select(Vehicle).order_by(Vehicle.id)).all()
-                telemetry = [
-                    {
-                        "vehicle_id": vehicle.id,
-                        "name": vehicle.name,
-                        "plate_number": vehicle.plate_number,
-                        "status": vehicle.status,
-                        "latitude": vehicle.latitude,
-                        "longitude": vehicle.longitude,
-                        "location": vehicle.location,
-                    }
-                    for vehicle in vehicles
-                ]
+                telemetry = build_vehicle_telemetry(session)
             await websocket.send_json({"type": "telemetry_snapshot", "vehicles": telemetry})
             try:
                 await asyncio.wait_for(websocket.receive_text(), timeout=10)

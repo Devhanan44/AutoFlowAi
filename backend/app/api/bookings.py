@@ -10,7 +10,14 @@ from app.api.deps import AdminOrStaff, CurrentUser, SessionDep
 from app.models.booking import Booking
 from app.models.corporate import CorporateContract
 from app.models.fleet import Vehicle
-from app.schemas.booking import BookingCreate, BookingStatusUpdate
+from app.models.kyc import KYCDocument
+from app.models.user import User
+from app.schemas.booking import (
+    BookingCreate,
+    BookingDashboardRead,
+    BookingStatusUpdate,
+    TollChallanUpdate,
+)
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
 ACTIVE_BOOKING_STATUSES = ("pending", "approved", "on_trip")
@@ -155,12 +162,72 @@ def list_my_bookings(
     return list(session.exec(statement).all())
 
 
-@router.get("/", response_model=list[Booking])
+@router.get("/", response_model=list[BookingDashboardRead])
 def list_all_bookings(
     session: SessionDep,
     _: AdminOrStaff,
-) -> list[Booking]:
-    return list(session.exec(select(Booking)).all())
+) -> list[BookingDashboardRead]:
+    records = session.exec(
+        select(Booking, User, Vehicle, KYCDocument, CorporateContract)
+        .join(User, User.id == Booking.user_id)
+        .join(Vehicle, Vehicle.id == Booking.vehicle_id)
+        .outerjoin(KYCDocument, KYCDocument.user_id == Booking.user_id)
+        .outerjoin(CorporateContract, CorporateContract.id == Booking.corporate_contract_id)
+        .order_by(Booking.id.desc())
+    ).all()
+
+    dashboard_bookings = []
+    for booking, customer, vehicle, kyc_document, contract in records:
+        if contract is not None:
+            customer_name = contract.company_name
+            customer_type = "Corporate"
+        else:
+            customer_name = customer.full_name
+            customer_type = "Corporate" if customer.role == "corporate_client" else "Individual"
+
+        if kyc_document is None:
+            kyc_status = "not_submitted"
+        elif kyc_document.is_verified:
+            kyc_status = "approved"
+        elif kyc_document.is_valid:
+            kyc_status = "pending"
+        else:
+            kyc_status = "rejected"
+
+        dashboard_bookings.append(
+            BookingDashboardRead.model_validate(
+                {
+                    **booking.model_dump(),
+                    "customer_name": customer_name,
+                    "customer_type": customer_type,
+                    "vehicle_name": vehicle.name,
+                    "kyc_status": kyc_status,
+                }
+            )
+        )
+    return dashboard_bookings
+
+
+@router.post("/{booking_id}/toll-challan", response_model=Booking)
+def attach_toll_challan(
+    booking_id: int,
+    payload: TollChallanUpdate,
+    session: SessionDep,
+    _: AdminOrStaff,
+) -> Booking:
+    booking = session.get(Booking, booking_id)
+    if booking is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Booking not found",
+        )
+    booking.mtag_amount = payload.mtag_amount_pkr
+    booking.challan_amount = payload.challan_amount_pkr
+    booking.charge_reference = payload.reference
+    session.add(booking)
+    session.commit()
+    session.refresh(booking)
+    return booking
 
 
 @router.patch("/{booking_id}/status", response_model=Booking)

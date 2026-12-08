@@ -60,11 +60,14 @@ def create_db_and_tables() -> None:
     )
     existing_columns = {
         table_name: {column["name"] for column in inspect(engine).get_columns(table_name)}
-        for table_name in ("users", "bookings", "vehicles")
+        for table_name in ("users", "bookings", "vehicles", "geofence_zones")
     }
     new_columns = {
         "users": {"cnic_number": "VARCHAR(15)"},
         "bookings": {
+            "mtag_amount": "NUMERIC(12, 2)",
+            "challan_amount": "NUMERIC(12, 2)",
+            "charge_reference": "VARCHAR(255)",
             "contract_pdf_url": "VARCHAR(512)",
             "start_odometer_km": "INTEGER",
             "end_odometer_km": "INTEGER",
@@ -76,7 +79,9 @@ def create_db_and_tables() -> None:
             "next_service_due": "DATE",
             "latitude": "FLOAT",
             "longitude": "FLOAT",
+            "immobilized": "BOOLEAN NOT NULL DEFAULT FALSE",
         },
+        "geofence_zones": {"zone_kind": "VARCHAR(16) NOT NULL DEFAULT 'allowed'"},
     }
     with engine.begin() as connection:
         for table_name, columns in new_columns.items():

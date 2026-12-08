@@ -81,6 +81,7 @@ const copy = {
     subtitle: 'Live booking, settlement, and operational details',
     searchPlaceholder: 'Search bookings, customers, or status',
     currencyPrefix: 'PKR',
+    loading: 'Loading bookings…',
     empty: 'No active booking records available.',
     tabs: ['All', 'On Trip', 'Approved', 'Pending'],
     columns: [
@@ -158,11 +159,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
   })
   const liveVehicles = ref(sampleVehicles.map((vehicle) => ({ ...vehicle })))
   const securityAlerts = ref(sampleAlerts.map((alert) => ({ ...alert })))
-  const recentBookings = ref([
-    { id: 'booking-1', booking_code: 'AF-2481', customer_name: 'Amina Khalid', customer_type: 'Corporate', kyc_status: 'approved', mtag_amount: 1850, challan_amount: 0, total_amount: 24800, status: 'On Trip' },
-    { id: 'booking-2', booking_code: 'AF-2479', customer_name: 'Omar Farooq', customer_type: 'Individual', kyc_status: 'pending', mtag_amount: 920, challan_amount: 450, total_amount: 17600, status: 'Pending' },
-    { id: 'booking-3', booking_code: 'AF-2475', customer_name: 'Nexa Logistics', customer_type: 'Corporate', kyc_status: 'approved', mtag_amount: 2100, challan_amount: 0, total_amount: 32100, status: 'Approved' },
-  ])
+  const recentBookings = ref([])
   const content = ref(copy)
   const vehicleCount = ref(defaultUtilization.total)
   const errors = ref([])
@@ -174,7 +171,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
   const navigationItems = ref([
     { label: 'Dashboard', route: 'dashboard', icon: 'grid' },
     { label: 'Fleet & Assets', route: 'fleet-assets', icon: 'fleet' },
-    { label: 'Live Operations Map', route: 'dashboard', icon: 'map' },
+    { label: 'Live Operations Map', route: 'live-map', icon: 'map' },
     { label: 'Geofencing & Alerts', route: 'geofencing-alerts', icon: 'shield', roles: ['admin', 'staff'], permission: 'geofence:view', badgeKey: 'geofenceAlerts' },
     { label: 'Compliance & Safety', route: 'compliance-safety', icon: 'check' },
     { label: 'Staff', route: 'staff', icon: 'users', roles: ['admin', 'staff'], permission: 'staff:view', badgeKey: 'staffOnDuty' },
@@ -265,10 +262,8 @@ export const useDashboardStore = defineStore('dashboard', () => {
       }
       if (bookingResult.status === 'fulfilled') {
         const fetchedBookings = Array.isArray(bookingResult.value) ? bookingResult.value : []
-        if (fetchedBookings.length) {
-          recentBookings.value = fetchedBookings
-          liveDataAvailable.value = true
-        }
+        recentBookings.value = fetchedBookings
+        liveDataAvailable.value = true
       } else {
         errors.value.push(`Bookings: ${String(bookingResult.reason?.message ?? bookingResult.reason)}`)
       }

@@ -4,8 +4,10 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlmodel import select
 
 from app.api.deps import AdminOrStaff, SessionDep
+from app.models.booking import Booking
 from app.models.fleet import Vehicle
 from app.models.geofence import GeofenceAlert, GeofenceZone
+from app.services.vehicle_telemetry import build_vehicle_telemetry
 from app.schemas.geofence import (
     GeofenceAlertOut,
     GeofenceAlertCreate,
@@ -136,16 +138,33 @@ def acknowledge_alert(
 
 @router.get("/telemetry")
 def list_telemetry(session: SessionDep, _: AdminOrStaff) -> list[dict[str, object]]:
-    vehicles = session.exec(select(Vehicle).order_by(Vehicle.id)).all()
-    return [
-        {
-            "vehicle_id": vehicle.id,
-            "name": vehicle.name,
-            "plate_number": vehicle.plate_number,
-            "status": vehicle.status,
-            "latitude": vehicle.latitude,
-            "longitude": vehicle.longitude,
-            "location": vehicle.location,
-        }
-        for vehicle in vehicles
-    ]
+    return build_vehicle_telemetry(session)
+
+
+@router.post("/vehicles/{vehicle_id}/immobilizer")
+def toggle_vehicle_immobilizer(
+    vehicle_id: int,
+    session: SessionDep,
+    _: AdminOrStaff,
+) -> dict[str, int | bool]:
+    vehicle = session.exec(
+        select(Vehicle).where(Vehicle.id == vehicle_id).with_for_update()
+    ).first()
+    if vehicle is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vehicle not found")
+    active_trip = session.exec(
+        select(Booking.id)
+        .where(Booking.vehicle_id == vehicle_id, Booking.status == "on_trip")
+        .with_for_update()
+    ).first()
+    vehicle_moving = vehicle.status.lower().replace("-", "_") in {"on_trip", "moving", "in_transit"}
+    if (vehicle_moving or active_trip is not None) and not vehicle.immobilized:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An on-trip vehicle cannot be immobilized while it may be moving",
+        )
+    vehicle.immobilized = not vehicle.immobilized
+    session.add(vehicle)
+    session.commit()
+    session.refresh(vehicle)
+    return {"vehicle_id": vehicle_id, "immobilized": vehicle.immobilized}
