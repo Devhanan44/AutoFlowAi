@@ -26,7 +26,7 @@ function submit() {
     <label>Company name<input v-model.trim="form.company_name" required /></label>
     <label>NTN number<input v-model.trim="form.ntn_number" required /></label>
     <label>Corporate user ID<input v-model.number="form.contact_user_id" type="number" min="1" required /></label>
-    <label>Monthly distance quota (km)<input v-model.number="form.monthly_km_limit" type="number" min="1" required /></label>
+    <label>Monthly distances quota (km)<input v-model.number="form.monthly_km_limit" type="number" min="1" required /></label>
     <label>Extra kilometre rate (PKR)<input v-model.number="form.extra_km_rate" type="number" min="0" step="0.01" required /></label>
     <button type="submit">Create contract</button>
   </form>
