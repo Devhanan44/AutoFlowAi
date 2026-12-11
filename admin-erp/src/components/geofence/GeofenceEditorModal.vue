@@ -7,7 +7,7 @@ const props = defineProps({
   saving: { type: Boolean, default: false },
 })
 const emit = defineEmits(['close', 'save'])
-const form = reactive({ name: '', zone_type: 'Polygon', coordinates: '', max_speed_kmh: 50, assigned_vehicles: 0, active: true })
+const form = reactive({ name: '', zone_type: 'Polygon', zone_kind: 'allowed', coordinates: '', max_speed_kmh: 50, assigned_vehicles: 0, active: true })
 const error = ref('')
 const minimumPoints = () => /linear|route/i.test(form.zone_type) ? 2 : 3
 
@@ -17,6 +17,7 @@ watch(() => [props.open, props.zone], () => {
   Object.assign(form, {
     name: props.zone?.name || '',
     zone_type: props.zone?.zone_type || 'Polygon',
+    zone_kind: props.zone?.zone_kind || 'allowed',
     coordinates: Array.isArray(props.zone?.coordinates) ? props.zone.coordinates.map((point) => point.join(',')).join('; ') : '',
     max_speed_kmh: props.zone?.max_speed_kmh ?? 50,
     assigned_vehicles: props.zone?.assigned_vehicles ?? 0,
@@ -46,6 +47,7 @@ function submit() {
   emit('save', {
     name: form.name.trim(),
     zone_type: form.zone_type,
+    zone_kind: form.zone_kind,
     coordinates,
     max_speed_kmh: Number(form.max_speed_kmh),
     assigned_vehicles: Number(form.assigned_vehicles),
@@ -73,6 +75,9 @@ function submit() {
             <input v-model.number="form.max_speed_kmh" type="number" min="1" required class="rounded-lg border border-af-border-subtle bg-af-bg-surface px-3 py-2.5 text-sm text-af-text-primary" />
           </label>
         </div>
+        <label class="grid gap-1.5 text-xs font-medium text-af-text-secondary">Zone policy
+          <select v-model="form.zone_kind" class="rounded-lg border border-af-border-subtle bg-af-bg-surface px-3 py-2.5 text-sm text-af-text-primary"><option value="allowed">Allowed area</option><option value="restricted">Restricted area</option></select>
+        </label>
         <label class="grid gap-1.5 text-xs font-medium text-af-text-secondary">Boundary coordinates <span class="font-normal text-af-text-muted">Latitude,longitude pairs separated by semicolons (minimum {{ minimumPoints() }} points)</span>
           <textarea v-model.trim="form.coordinates" rows="3" placeholder="31.52,74.35; 31.54,74.38; 31.50,74.40" class="rounded-lg border border-af-border-subtle bg-af-bg-surface px-3 py-2.5 text-sm text-af-text-primary"></textarea>
         </label>

@@ -29,8 +29,10 @@ export const useBookingsStore = defineStore('bookings', () => {
     return updated
   }
 
-  function attachTollAndChallan(bookingId, payload) {
-    return request(`/bookings/${bookingId}/toll-challan`, { method: 'POST', body: payload })
+  async function attachTollAndChallan(bookingId, payload) {
+    const updated = await request(`/bookings/${bookingId}/toll-challan`, { method: 'POST', body: payload })
+    bookings.value = bookings.value.map((booking) => booking.id === updated.id ? updated : booking)
+    return updated
   }
 
   return { bookings, loading, error, fetchBookings, updateBookingStatus, attachTollAndChallan }

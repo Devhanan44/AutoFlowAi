@@ -28,6 +28,9 @@
   --af-status-operational: #14a785;
   --af-status-maintenance: #e5a331;
   --af-status-inactive: #8994a5;
+  --status-moving: var(--af-status-operational);
+  --status-idle: var(--af-status-maintenance);
+  --status-alert: var(--af-accent-danger);
 
   --bg-surface: var(--af-bg-surface);
   --bg-card: var(--af-bg-card);

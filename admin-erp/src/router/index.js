@@ -31,6 +31,12 @@ const router = createRouter({
           meta: { title: 'Fleet & Assets Overview', requiresAuth: true },
         },
         {
+          path: 'live-map',
+          name: 'live-map',
+          component: () => import('@/views/LiveOperationsMapView.vue'),
+          meta: { title: 'Live Operations Map', requiresAuth: true },
+        },
+        {
           path: 'compliance-safety',
           name: 'compliance-safety',
           component: ComplianceSafetyView,

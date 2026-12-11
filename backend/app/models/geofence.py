@@ -9,6 +9,7 @@ class GeofenceZone(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     name: str = Field(min_length=1, max_length=120, index=True)
     zone_type: str = Field(default="Polygon", max_length=32)
+    zone_kind: str = Field(default="allowed", max_length=16)
     coordinates: list[list[float]] = Field(default_factory=list, sa_column=Column(JSON))
     max_speed_kmh: int = Field(default=50, gt=0)
     active: bool = Field(default=True, index=True)

@@ -36,6 +36,7 @@ class Vehicle(SQLModel, table=True):
     next_service_due: date | None = Field(default=None)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
+    immobilized: bool = Field(default=False)
 
 
 class FleetAsset(SQLModel, table=True):
