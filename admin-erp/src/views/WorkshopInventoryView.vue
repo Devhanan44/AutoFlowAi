@@ -1,128 +1,165 @@
 <script setup>
-import { onMounted } from 'vue'
-import DataTable from '@/components/common/DataTable.vue'
-import SparePartForm from '@/components/erp/SparePartForm.vue'
-import MaintenanceLogForm from '@/components/erp/MaintenanceLogForm.vue'
+import { nextTick, onMounted, ref } from 'vue'
+import WorkshopActionDrawer from '@/components/workshop/WorkshopActionDrawer.vue'
+import WorkshopHeader from '@/components/workshop/WorkshopHeader.vue'
+import WorkshopKpiRow from '@/components/workshop/WorkshopKpiRow.vue'
+import WorkshopSecondaryPanel from '@/components/workshop/WorkshopSecondaryPanel.vue'
+import WorkshopSideCards from '@/components/workshop/WorkshopSideCards.vue'
+import SparePartsTable from '@/components/workshop/SparePartsTable.vue'
+import WorkshopTabs from '@/components/workshop/WorkshopTabs.vue'
 import { useDynamicAlert } from '@/composables/useDynamicAlert'
-import { useWorkshopPayrollStore } from '@/stores/workshopPayrollStore'
 import { useStaffStore } from '@/stores/staffStore'
+import { useWorkshopPayrollStore } from '@/stores/workshopPayrollStore'
 
 const workshop = useWorkshopPayrollStore()
 const staff = useStaffStore()
 const { pushAlert } = useDynamicAlert()
-const columns = [
-  { key: 'name', label: 'Part', sortable: true },
-  { key: 'sku', label: 'SKU', sortable: true },
-  { key: 'quantity', label: 'In stock', sortable: true },
-  { key: 'low_stock_threshold', label: 'Low-stock threshold', sortable: true },
-  { key: 'unit_cost_pkr', label: 'Unit cost (PKR)', sortable: true },
-]
+const activeTab = ref('inventory')
+const drawerOpen = ref(false)
+const drawerMode = ref('')
+const selectedPart = ref(null)
 
 onMounted(async () => {
-  const results = await Promise.allSettled([workshop.fetchParts(), staff.fetchStaff()])
-  results.filter((result) => result.status === 'rejected').forEach((result) => pushAlert(result.reason.message, 'warning'))
+  const tasks = [
+    ['inventory', workshop.fetchParts],
+    ['mechanics', staff.fetchStaff],
+    ['vehicles', staff.fetchVehicles],
+    ['maintenance jobs', workshop.fetchMaintenanceLogs],
+    ['stock deductions', workshop.fetchDeductions],
+  ]
+  const results = await Promise.allSettled(tasks.map(([, load]) => load()))
+  results.forEach((result, index) => {
+    if (result.status === 'rejected') {
+      const error = result.reason instanceof Error ? result.reason.message : String(result.reason)
+      pushAlert(`Could not load workshop ${tasks[index][0]}: ${error}`, 'warning')
+    }
+  })
 })
 
-async function createPart(payload) {
-  try {
-    const existing = workshop.parts.find((part) => part.sku.toUpperCase() === payload.sku.trim().toUpperCase())
-    if (existing) {
-      await workshop.restockPart(existing.id, payload.quantity)
-      pushAlert('Spare part stock restocked.', 'success')
-    } else {
-      await workshop.createPart(payload)
-      pushAlert('Spare part added.', 'success')
-    }
-  } catch (error) {
-    pushAlert(error.message, 'danger')
-  }
+function openDrawer(mode, part = null) {
+  drawerMode.value = mode
+  selectedPart.value = part
+  drawerOpen.value = true
 }
 
-async function logMaintenance(payload) {
+async function handleAction({ mode, payload }) {
   try {
-    await workshop.logMaintenance(payload)
-    pushAlert('Maintenance log saved.', 'success')
+    if (mode === 'add') {
+      const existing = workshop.parts.find((part) => part.sku.toUpperCase() === payload.sku.toUpperCase())
+      if (existing) {
+        if (payload.quantity < 1) throw new Error('Enter a quantity greater than zero to restock this existing SKU.')
+        await workshop.restockPart(existing.id, payload.quantity)
+        pushAlert('Existing spare part stock restocked.', 'success')
+      } else {
+        await workshop.createPart(payload)
+        pushAlert('Spare part added.', 'success')
+      }
+    } else if (mode === 'edit') {
+      await workshop.updatePart(selectedPart.value.id, payload)
+      pushAlert('Spare part updated.', 'success')
+    } else if (mode === 'restock') {
+      await workshop.restockPart(selectedPart.value.id, payload.quantity)
+      pushAlert('Spare part stock restocked.', 'success')
+    } else if (mode === 'issue') {
+      await workshop.issuePart(selectedPart.value.id, payload.quantity, payload.reason)
+      pushAlert('Stock issue recorded.', 'success')
+      const refreshResult = await Promise.allSettled([workshop.fetchDeductions()])
+      if (refreshResult[0].status === 'rejected') {
+        const error = refreshResult[0].reason instanceof Error ? refreshResult[0].reason.message : String(refreshResult[0].reason)
+        pushAlert(`Stock was issued, but deduction history could not be refreshed: ${error}`, 'warning')
+      }
+    } else if (mode === 'audit') {
+      const part = workshop.parts.find((item) => String(item.id) === String(payload.part_id))
+      if (!part) throw new Error('The selected spare part is no longer available.')
+      await workshop.updatePart(part.id, { ...part, quantity: payload.quantity })
+      pushAlert('Stock audit saved.', 'success')
+    } else if (mode === 'new-job') {
+      await workshop.logMaintenance(payload)
+      pushAlert('Job card created and allocated stock deducted.', 'success')
+      const results = await Promise.allSettled([
+        workshop.fetchParts(),
+        workshop.fetchMaintenanceLogs(),
+        workshop.fetchDeductions(),
+      ])
+      results.forEach((result) => {
+        if (result.status === 'rejected') {
+          const error = result.reason instanceof Error ? result.reason.message : String(result.reason)
+          pushAlert(`Job card was created, but workshop data could not refresh: ${error}`, 'warning')
+        }
+      })
+    } else if (mode === 'export') {
+      drawerOpen.value = false
+      await nextTick()
+      window.print()
+      return
+    }
+    drawerOpen.value = false
   } catch (error) {
-    pushAlert(error.message, 'danger')
+    pushAlert(error instanceof Error ? error.message : 'Workshop action could not be completed.', 'danger')
   }
 }
 </script>
 
 <template>
-  <section class="page">
-    <header class="page-heading">
-      <div><p class="eyebrow">WORKSHOP OPERATIONS</p><h1>Inventory & maintenance</h1><p>Track parts stock, thresholds, and vehicle service history.</p></div>
-    </header>
-    <p v-if="workshop.error" class="notice" role="status">{{ workshop.error }}</p>
-    <div class="content-grid">
-      <div>
-        <h2>Spare parts</h2>
-        <p v-if="workshop.loading" class="muted">Loading inventory…</p>
-        <DataTable v-else :columns="columns" :rows="workshop.parts">
-          <template #empty>No parts are registered.</template>
-        </DataTable>
-      </div>
-      <div class="forms">
-        <SparePartForm @submit="createPart" />
-        <MaintenanceLogForm :staff="staff.staff" @submit="logMaintenance" />
-      </div>
+  <section class="workshop-page grid gap-4">
+    <WorkshopHeader
+      @add-part="openDrawer('add')"
+      @new-job="openDrawer('new-job')"
+      @stock-audit="openDrawer('audit')"
+      @export="openDrawer('export')"
+    />
+
+    <p v-if="workshop.error" class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800" role="status">{{ workshop.error }}</p>
+
+    <WorkshopKpiRow :parts="workshop.parts" :maintenance-logs="workshop.maintenanceLogs" :deductions="workshop.deductions" />
+    <WorkshopTabs :active-tab="activeTab" @change="activeTab = $event" />
+
+    <div v-if="activeTab === 'inventory'" class="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_17.25rem]">
+      <SparePartsTable
+        :parts="workshop.parts"
+        :maintenance-logs="workshop.maintenanceLogs"
+        :loading="workshop.loading"
+        @action="({ type, part }) => openDrawer(type, part)"
+      />
+      <WorkshopSideCards
+        :parts="workshop.parts"
+        :maintenance-logs="workshop.maintenanceLogs"
+        :deductions="workshop.deductions"
+      />
     </div>
+    <WorkshopSecondaryPanel
+      v-else
+      :active-tab="activeTab"
+      :maintenance-logs="workshop.maintenanceLogs"
+      :parts="workshop.parts"
+      :staff="staff.staff"
+      :vehicles="staff.vehicles"
+      @new-job="openDrawer('new-job')"
+      @restock="openDrawer('restock', $event)"
+    />
+
+    <WorkshopActionDrawer
+      v-model:open="drawerOpen"
+      :mode="drawerMode"
+      :part="selectedPart"
+      :parts="workshop.parts"
+      :staff="staff.staff"
+      @submit="handleAction"
+    />
   </section>
 </template>
 
 <style scoped>
-.page {
-  display: grid;
-  gap: 1.3rem;
-}
+@media print {
+  .workshop-page {
+    gap: 0.75rem;
+  }
 
-.page-heading h1,
-.page-heading p {
-  margin: 0;
-}
-
-h1 {
-  margin: 0.3rem 0 !important;
-  font-size: clamp(1.8rem, 3vw, 2.4rem);
-}
-
-.page-heading p:not(.eyebrow),
-.muted,
-.backend-note {
-  color: var(--text-muted);
-}
-
-.eyebrow {
-  margin: 0;
-  color: var(--accent-primary);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-}
-
-.content-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 0.7fr);
-  align-items: start;
-  gap: 1rem;
-}
-
-h2 {
-  margin-top: 0;
-}
-
-.forms {
-  display: grid;
-  gap: 1rem;
-}
-
-.notice {
-  color: var(--accent-warning);
-}
-
-@media (max-width: 950px) {
-  .content-grid {
-    grid-template-columns: 1fr;
+  .workshop-page :deep(button),
+  .workshop-page :deep(nav),
+  .workshop-page :deep(input),
+  .workshop-page :deep(select) {
+    display: none !important;
   }
 }
 </style>

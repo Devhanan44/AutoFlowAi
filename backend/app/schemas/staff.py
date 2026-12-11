@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 StaffRole = Literal["driver", "mechanic", "dispatcher", "workshop"]
 DutyStatus = Literal["on-duty", "off-duty", "on-trip", "in-workshop", "on-leave", "available"]
+PartCategory = Literal["Lubricants", "Braking", "Filters", "Tyres", "Electrical", "Other"]
 
 
 class StaffCreate(BaseModel):
@@ -89,9 +90,35 @@ class VehicleInspectionCreate(BaseModel):
 class PartCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     sku: str = Field(min_length=1, max_length=48)
+    category: PartCategory = "Other"
     quantity: int = Field(default=0, ge=0)
     low_stock_threshold: int = Field(default=5, ge=0)
     unit_cost_pkr: Decimal = Field(default=Decimal("0.00"), ge=0)
+
+    @field_validator("name", "sku")
+    @classmethod
+    def strip_part_text(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("This field cannot be blank")
+        return value
+
+
+class PartUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    sku: str = Field(min_length=1, max_length=48)
+    category: PartCategory
+    quantity: int = Field(ge=0)
+    low_stock_threshold: int = Field(ge=0)
+    unit_cost_pkr: Decimal = Field(ge=0)
+
+    @field_validator("name", "sku")
+    @classmethod
+    def strip_part_text(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("This field cannot be blank")
+        return value
 
 
 class PartUsage(BaseModel):
