@@ -14,6 +14,7 @@ from app.models.staff import (
     MaintenanceLog,
     PayrollRecord,
     SparePart,
+    SparePartDeduction,
     StaffMember,
     VehicleInspection,
 )
@@ -33,6 +34,7 @@ __all__ = [
     "SafetyAlert",
     "SafetyScoreSnapshot",
     "SparePart",
+    "SparePartDeduction",
     "StaffMember",
     "TrainingAssignment",
     "User",

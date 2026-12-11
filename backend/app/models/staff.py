@@ -49,9 +49,20 @@ class SparePart(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     name: str = Field(min_length=1, max_length=120)
     sku: str = Field(unique=True, index=True, max_length=48)
+    category: str = Field(default="Other", max_length=48)
     quantity: int = Field(default=0, ge=0)
     low_stock_threshold: int = Field(default=5, ge=0)
     unit_cost_pkr: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=12, decimal_places=2)
+
+
+class SparePartDeduction(SQLModel, table=True):
+    __tablename__ = "workshop_spare_part_deductions"
+
+    id: int | None = Field(default=None, primary_key=True)
+    part_id: int = Field(foreign_key="workshop_spare_parts.id", index=True)
+    quantity: int = Field(gt=0)
+    reason: str = Field(default="Manual stock issue", max_length=300)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
 
 
 class MaintenanceLog(SQLModel, table=True):

@@ -19,6 +19,7 @@ from app.models import (
     SafetyAlert,
     SafetyScoreSnapshot,
     SparePart,
+    SparePartDeduction,
     StaffMember,
     TrainingAssignment,
     User,
@@ -46,6 +47,7 @@ def create_db_and_tables() -> None:
             StaffMember.__table__,
             VehicleInspection.__table__,
             SparePart.__table__,
+            SparePartDeduction.__table__,
             MaintenanceLog.__table__,
             PayrollRecord.__table__,
             Booking.__table__,
@@ -60,7 +62,7 @@ def create_db_and_tables() -> None:
     )
     existing_columns = {
         table_name: {column["name"] for column in inspect(engine).get_columns(table_name)}
-        for table_name in ("users", "bookings", "vehicles")
+        for table_name in ("users", "bookings", "vehicles", "workshop_spare_parts")
     }
     new_columns = {
         "users": {"cnic_number": "VARCHAR(15)"},
@@ -77,6 +79,7 @@ def create_db_and_tables() -> None:
             "latitude": "FLOAT",
             "longitude": "FLOAT",
         },
+        "workshop_spare_parts": {"category": "VARCHAR(48) NOT NULL DEFAULT 'Other'"},
     }
     with engine.begin() as connection:
         for table_name, columns in new_columns.items():

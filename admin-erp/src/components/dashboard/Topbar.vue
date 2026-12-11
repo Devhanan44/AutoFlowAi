@@ -17,7 +17,7 @@ async function signOut() {
 </script>
 
 <template>
-  <header class="sticky top-0 z-30 flex h-[84px] items-center gap-4 border-b border-af-border-subtle bg-af-bg-surface/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
+  <header class="sticky top-0 z-30 flex h-[84px] items-center gap-4 border-b border-af-border-subtle bg-af-bg-surface/95 px-4 backdrop-blur-sm print:hidden sm:px-6 lg:px-8">
     <button
       type="button"
       class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-af-border-subtle text-xl text-af-text-primary lg:hidden"

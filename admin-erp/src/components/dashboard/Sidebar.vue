@@ -49,7 +49,7 @@ const icons = {
 <template>
   <div v-if="isOpen" class="fixed inset-0 z-40 bg-af-bg-sidebar/50 lg:hidden" @click="emit('close')"></div>
   <aside
-    class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-af-bg-sidebar text-af-text-inverse shadow-xl transition-transform duration-200 lg:translate-x-0"
+    class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-af-bg-sidebar text-af-text-inverse shadow-xl transition-transform duration-200 print:hidden lg:translate-x-0"
     :class="isOpen ? 'translate-x-0' : '-translate-x-full'"
   >
     <RouterLink :to="{ name: 'dashboard' }" class="flex h-[98px] items-center gap-3 border-b border-af-text-inverse/10 px-6" @click="emit('close')">

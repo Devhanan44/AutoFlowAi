@@ -4,6 +4,7 @@ import { useApiFetch } from '@/composables/useApiFetch'
 
 export const useWorkshopPayrollStore = defineStore('workshopPayroll', () => {
   const parts = ref([])
+  const deductions = ref([])
   const maintenanceLogs = ref([])
   const payrolls = ref([])
   const loading = ref(false)
@@ -40,13 +41,42 @@ export const useWorkshopPayrollStore = defineStore('workshopPayroll', () => {
     return updated
   }
 
+  async function issuePart(id, quantity, reason = 'Manual stock issue') {
+    const updated = await request(`/workshop/parts/${encodeURIComponent(id)}/issue`, {
+      method: 'PATCH',
+      query: { quantity, reason },
+    })
+    parts.value = parts.value.map((part) => String(part.id) === String(id) ? updated : part)
+    return updated
+  }
+
+  async function fetchDeductions() {
+    const result = await request('/workshop/deductions')
+    deductions.value = Array.isArray(result) ? result : []
+    return deductions.value
+  }
+
+  async function updatePart(id, payload) {
+    const updated = await request(`/workshop/parts/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: payload,
+    })
+    parts.value = parts.value.map((part) => String(part.id) === String(id) ? updated : part)
+    return updated
+  }
+
+  async function fetchMaintenanceLogs() {
+    const result = await request('/workshop/maintenance-logs')
+    maintenanceLogs.value = Array.isArray(result) ? result : []
+    return maintenanceLogs.value
+  }
+
   async function logMaintenance(payload) {
     const created = await request('/workshop/maintenance-logs', {
       method: 'POST',
       body: payload,
     })
     maintenanceLogs.value = [created, ...maintenanceLogs.value]
-    await fetchParts()
     return created
   }
 
@@ -71,6 +101,7 @@ export const useWorkshopPayrollStore = defineStore('workshopPayroll', () => {
 
   return {
     parts,
+    deductions,
     maintenanceLogs,
     payrolls,
     loading,
@@ -78,6 +109,10 @@ export const useWorkshopPayrollStore = defineStore('workshopPayroll', () => {
     fetchParts,
     createPart,
     restockPart,
+    issuePart,
+    fetchDeductions,
+    updatePart,
+    fetchMaintenanceLogs,
     logMaintenance,
     fetchPayrolls,
     generateSalarySlip,
