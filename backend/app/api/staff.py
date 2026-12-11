@@ -15,6 +15,7 @@ from app.models.staff import (
     MaintenanceLog,
     PayrollRecord,
     SparePart,
+    SparePartDeduction,
     StaffMember,
     VehicleInspection,
 )
@@ -22,6 +23,7 @@ from app.schemas.staff import (
     DutyUpdate,
     MaintenanceLogCreate,
     PartCreate,
+    PartUpdate,
     PayrollCreate,
     PayrollOut,
     StaffCreate,
@@ -358,6 +360,30 @@ def create_part(
     return part
 
 
+@workshop_router.patch("/parts/{part_id}")
+def update_part(
+    part_id: int,
+    payload: PartUpdate,
+    session: SessionDep,
+    _: AdminOrStaff,
+) -> SparePart:
+    part = session.get(SparePart, part_id)
+    if part is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spare part not found")
+    for field, value in payload.model_dump().items():
+        setattr(part, field, value)
+    part.name = part.name.strip()
+    part.sku = part.sku.strip().upper()
+    session.add(part)
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="SKU already exists") from None
+    session.refresh(part)
+    return part
+
+
 @workshop_router.patch("/parts/{part_id}/restock")
 def restock_part(
     part_id: int,
@@ -373,6 +399,46 @@ def restock_part(
     session.commit()
     session.refresh(part)
     return part
+
+
+@workshop_router.patch("/parts/{part_id}/issue")
+def issue_part(
+    part_id: int,
+    session: SessionDep,
+    _: AdminOrStaff,
+    quantity: int = Query(gt=0),
+    reason: str = Query(default="Manual stock issue", min_length=1, max_length=300),
+) -> SparePart:
+    part = session.get(SparePart, part_id)
+    if part is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spare part not found")
+    reason = reason.strip()
+    if not reason:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="An issue reason is required",
+        )
+    if part.quantity < quantity:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Insufficient stock for {part.name}",
+        )
+    part.quantity -= quantity
+    session.add(part)
+    session.add(SparePartDeduction(part_id=part.id, quantity=quantity, reason=reason))
+    session.commit()
+    session.refresh(part)
+    return part
+
+
+@workshop_router.get("/deductions")
+def list_part_deductions(
+    session: SessionDep,
+    _: AdminOrStaff,
+    limit: int = Query(default=50, ge=1, le=200),
+) -> list[SparePartDeduction]:
+    statement = select(SparePartDeduction).order_by(SparePartDeduction.created_at.desc()).limit(limit)
+    return list(session.exec(statement).all())
 
 
 @workshop_router.get("/maintenance-logs")

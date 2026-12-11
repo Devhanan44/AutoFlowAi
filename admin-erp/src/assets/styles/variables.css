@@ -40,8 +40,10 @@
   --border-subtle: var(--af-border-subtle);
   --accent-primary: var(--af-accent-primary);
   --status-active: var(--af-accent-success);
+  --status-success: var(--af-accent-success);
   --status-warning: var(--af-accent-warning);
   --status-critical: var(--af-accent-danger);
+  --status-danger: var(--af-accent-danger);
 }
 
 body {

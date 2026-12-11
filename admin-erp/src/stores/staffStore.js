@@ -60,6 +60,12 @@ export const useStaffStore = defineStore('staff', () => {
     return staff.value
   }
 
+  async function fetchVehicles() {
+    const result = await request('/vehicles/fleet')
+    vehicles.value = Array.isArray(result) ? result : []
+    return vehicles.value
+  }
+
   async function createStaff(payload) {
     const created = await request('/staff/', { method: 'POST', body: payload })
     staff.value = [...staff.value, created]
@@ -188,6 +194,7 @@ export const useStaffStore = defineStore('staff', () => {
     kpis,
     fetchData,
     fetchStaff,
+    fetchVehicles,
     createStaff,
     updateStaff,
     updateDuty,
