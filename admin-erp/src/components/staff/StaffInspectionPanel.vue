@@ -118,7 +118,7 @@ function saveMaintenance() {
         <label class="grid gap-1.5 text-xs font-medium text-af-text-secondary">Service details<textarea v-model.trim="service.description" required maxlength="2000" rows="3" class="rounded-lg border border-af-border-subtle bg-af-bg-surface px-3 py-2.5 text-sm text-af-text-primary"></textarea></label>
         <div class="grid grid-cols-2 gap-3">
           <label class="grid gap-1.5 text-xs font-medium text-af-text-secondary">Odometer (km)<input v-model.number="service.mileage_km" type="number" min="0" class="rounded-lg border border-af-border-subtle bg-af-bg-surface px-3 py-2.5 text-sm text-af-text-primary" /></label>
-          <label class="grid gap-1.5 text-xs font-medium text-af-text-secondary">Service cost (PKR)<input v-model.number="service.cost_pkr" type="number" min="0" step="0.01" required class="rounded-lg border border-af-border-subtle bg-af-bg-surface px-3 py-2.5 text-sm text-af-text-primary" /></label>
+          <label class="grid gap-1.5 text-xs font-medium text-af-text-secondary">Labor/service charge (PKR; excludes listed parts)<input v-model.number="service.cost_pkr" type="number" min="0" step="0.01" required class="rounded-lg border border-af-border-subtle bg-af-bg-surface px-3 py-2.5 text-sm text-af-text-primary" /></label>
         </div>
         <label class="grid gap-1.5 text-xs font-medium text-af-text-secondary">Vehicle maintenance status
           <select v-model="service.maintenance_status" class="rounded-lg border border-af-border-subtle bg-af-bg-surface px-3 py-2.5 text-sm text-af-text-primary"><option value="in_workshop">In workshop</option><option value="completed">Service completed</option></select>

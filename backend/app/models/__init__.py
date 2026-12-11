@@ -10,6 +10,7 @@ from app.models.corporate import CorporateContract
 from app.models.fleet import FleetAsset, Vehicle
 from app.models.geofence import GeofenceAlert, GeofenceZone
 from app.models.kyc import KYCDocument
+from app.models.reports import ScheduledReport
 from app.models.staff import (
     MaintenanceLog,
     PayrollRecord,
@@ -33,6 +34,7 @@ __all__ = [
     "PayrollRecord",
     "SafetyAlert",
     "SafetyScoreSnapshot",
+    "ScheduledReport",
     "SparePart",
     "SparePartDeduction",
     "StaffMember",

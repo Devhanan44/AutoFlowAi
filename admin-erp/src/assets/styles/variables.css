@@ -16,7 +16,10 @@
   --af-border-subtle: #e5eaf2;
   --af-border-strong: #cfd7e4;
   --af-accent-primary: #3b82f6;
+  --af-accent-primary-strong: #1d4ed8;
   --af-accent-primary-soft: #eaf2ff;
+  --af-accent-secondary: #60a5fa;
+  --af-accent-secondary-soft: #eff6ff;
   --af-accent-success: #14a785;
   --af-accent-success-soft: #e8f7f1;
   --af-accent-warning: #e5a331;
@@ -39,15 +42,22 @@
   --text-muted: var(--af-text-muted);
   --border-subtle: var(--af-border-subtle);
   --accent-primary: var(--af-accent-primary);
+  --accent-secondary: var(--af-accent-secondary);
   --status-active: var(--af-accent-success);
   --status-success: var(--af-accent-success);
   --status-warning: var(--af-accent-warning);
   --status-critical: var(--af-accent-danger);
   --status-danger: var(--af-accent-danger);
+  --overlay: rgba(16, 38, 79, 0.45);
+  --shadow-panel: 0 20px 45px -12px rgba(16, 38, 79, 0.25);
 }
 
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+}
+
+svg {
+  flex-shrink: 0;
 }
