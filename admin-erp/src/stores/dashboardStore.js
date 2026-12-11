@@ -176,7 +176,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     { label: 'Compliance & Safety', route: 'compliance-safety', icon: 'check' },
     { label: 'Staff', route: 'staff', icon: 'users', roles: ['admin', 'staff'], permission: 'staff:view', badgeKey: 'staffOnDuty' },
     { label: 'Workshop', route: 'workshop-inventory', icon: 'tool', roles: ['admin', 'staff'], permission: 'workshop:view', badgeKey: 'lowStock' },
-    { label: 'Reports & Analytics', route: 'dashboard', icon: 'chart' },
+    { label: 'Reports & Analytics', route: 'reports-analytics', icon: 'chart' },
     { label: 'Fuel & Efficiency', route: 'dashboard', icon: 'fuel' },
     { label: 'Maintenance', route: 'dashboard', icon: 'tool' },
     { label: 'Users & Access', route: 'dashboard', icon: 'users' },

@@ -18,6 +18,7 @@ from app.api import (
     files,
     geofence,
     kyc,
+    reports,
     staff,
     vehicles,
 )
@@ -56,6 +57,7 @@ app.include_router(compliance.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ai_planner.router, prefix=settings.API_V1_PREFIX)
 app.include_router(kyc.router, prefix=settings.API_V1_PREFIX)
 app.include_router(corporate.router, prefix=settings.API_V1_PREFIX)
+app.include_router(reports.router, prefix=settings.API_V1_PREFIX)
 app.include_router(files.router)
 
 

@@ -60,6 +60,12 @@ const router = createRouter({
           component: WorkshopInventoryView,
           meta: { title: 'Workshop Inventory & Maintenance', requiresAuth: true },
         },
+        {
+          path: 'reports-analytics',
+          name: 'reports-analytics',
+          component: () => import('@/views/ReportsAnalyticsView.vue'),
+          meta: { title: 'Reports & Analytics', requiresAuth: true },
+        },
       ],
     },
     { path: '/sign-in', name: 'sign-in', component: SignInView, meta: { guestOnly: true } },

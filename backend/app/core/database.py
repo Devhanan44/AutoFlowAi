@@ -18,6 +18,7 @@ from app.models import (
     PayrollRecord,
     SafetyAlert,
     SafetyScoreSnapshot,
+    ScheduledReport,
     SparePart,
     SparePartDeduction,
     StaffMember,
@@ -58,13 +59,9 @@ def create_db_and_tables() -> None:
             TrainingAssignment.__table__,
             SafetyScoreSnapshot.__table__,
             ComplianceAudit.__table__,
+            ScheduledReport.__table__,
         ],
     )
-    existing_columns = {
-        table_name: {column["name"] for column in inspect(engine).get_columns(table_name)}
-        for table_name in ("users", "bookings", "vehicles", "workshop_spare_parts")
-        for table_name in ("users", "bookings", "vehicles", "geofence_zones")
-    }
     new_columns = {
         "users": {"cnic_number": "VARCHAR(15)"},
         "bookings": {
@@ -85,7 +82,16 @@ def create_db_and_tables() -> None:
             "immobilized": "BOOLEAN NOT NULL DEFAULT FALSE",
         },
         "workshop_spare_parts": {"category": "VARCHAR(48) NOT NULL DEFAULT 'Other'"},
+        "workshop_spare_part_deductions": {
+            "vehicle_id": "INTEGER REFERENCES vehicles(id)",
+            "unit_cost_pkr": "NUMERIC",
+        },
         "geofence_zones": {"zone_kind": "VARCHAR(16) NOT NULL DEFAULT 'allowed'"},
+    }
+    inspector = inspect(engine)
+    existing_columns = {
+        table_name: {column["name"] for column in inspector.get_columns(table_name)}
+        for table_name in new_columns
     }
     with engine.begin() as connection:
         for table_name, columns in new_columns.items():

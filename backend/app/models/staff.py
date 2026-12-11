@@ -60,7 +60,9 @@ class SparePartDeduction(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     part_id: int = Field(foreign_key="workshop_spare_parts.id", index=True)
+    vehicle_id: int | None = Field(default=None, foreign_key="vehicles.id", index=True)
     quantity: int = Field(gt=0)
+    unit_cost_pkr: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
     reason: str = Field(default="Manual stock issue", max_length=300)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
 

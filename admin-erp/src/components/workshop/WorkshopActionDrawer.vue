@@ -185,7 +185,7 @@ function submit() {
         <label class="grid gap-1 text-xs font-medium text-af-text-secondary">Odometer (km)
           <input v-model.number="form.mileage_km" type="number" min="0" class="rounded-md border border-af-border-strong bg-af-bg-surface px-3 py-2 text-sm text-af-text-primary" />
         </label>
-        <label class="grid gap-1 text-xs font-medium text-af-text-secondary">Service cost (PKR)
+        <label class="grid gap-1 text-xs font-medium text-af-text-secondary">Labor/service charge (PKR; excludes listed parts)
           <input v-model.number="form.cost_pkr" type="number" min="0" step="0.01" class="rounded-md border border-af-border-strong bg-af-bg-surface px-3 py-2 text-sm text-af-text-primary" />
         </label>
         <label class="grid gap-1 text-xs font-medium text-af-text-secondary">Part deduction (optional)

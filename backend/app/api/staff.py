@@ -425,7 +425,14 @@ def issue_part(
         )
     part.quantity -= quantity
     session.add(part)
-    session.add(SparePartDeduction(part_id=part.id, quantity=quantity, reason=reason))
+    session.add(
+        SparePartDeduction(
+            part_id=part.id,
+            quantity=quantity,
+            unit_cost_pkr=part.unit_cost_pkr,
+            reason=reason,
+        )
+    )
     session.commit()
     session.refresh(part)
     return part
@@ -503,6 +510,17 @@ def create_maintenance_log(
         vehicle.current_mileage = payload.mileage_km
     member.status = "in-workshop" if payload.maintenance_status == "in_workshop" else "on-duty"
     session.add(log)
+    session.flush()
+    for part_id, quantity in quantities.items():
+        session.add(
+            SparePartDeduction(
+                part_id=part_id,
+                vehicle_id=vehicle.id,
+                quantity=quantity,
+                unit_cost_pkr=parts[part_id].unit_cost_pkr,
+                reason=f"Job card #{log.id}",
+            )
+        )
     session.add(vehicle)
     session.add(member)
     session.commit()
