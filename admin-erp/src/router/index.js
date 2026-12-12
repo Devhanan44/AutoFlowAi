@@ -7,6 +7,7 @@ import ComplianceSafetyView from '@/views/ComplianceSafetyView.vue'
 import LiveGeoFenceView from '@/views/LiveGeoFenceView.vue'
 import StaffManagementView from '@/views/StaffManagementView.vue'
 import WorkshopInventoryView from '@/views/WorkshopInventoryView.vue'
+import MaintenanceView from '@/views/MaintenanceView.vue'
 import SignInView from '@/views/SignInView.vue'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -59,6 +60,12 @@ const router = createRouter({
           name: 'workshop-inventory',
           component: WorkshopInventoryView,
           meta: { title: 'Workshop Inventory & Maintenance', requiresAuth: true },
+        },
+        {
+          path: 'maintenance',
+          name: 'maintenance',
+          component: MaintenanceView,
+          meta: { title: 'Vehicle Maintenance & Work Orders', requiresAuth: true },
         },
         {
           path: 'reports-analytics',
